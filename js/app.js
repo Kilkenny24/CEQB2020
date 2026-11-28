@@ -171,6 +171,12 @@
     S.sel.clear();
     S.scales = {};
     S.rot = {};
+    // Échelle intégrée au PDF (AutoCAD, Bluebeam…) : appliquée d'office, un projet enregistré la remplace
+    const pdfScales = Object.entries(native.vp || {});
+    for (const [n, v] of pdfScales) {
+      const pre = LP.SCALE_PRESETS.find((p) => Math.abs(p.mpp / v.mpp - 1) < 0.005);
+      S.scales[n] = { mpp: v.mpp, unit: v.metric ? 'mm' : 'ft', label: pre ? pre.label : 'Calibrée', detected: `1:${Math.round(v.ratio)}`, fromPdf: true };
+    }
     S.undo = []; S.redo = [];
     S.projHandle = null;
     S.dirty = false;
@@ -181,7 +187,8 @@
     await goPage(1, true);
     if (native.encrypted) toast('PDF protégé : annotations existantes non modifiables', 8000);
     else if (native.failed) toast('Annotations existantes illisibles : affichées sans être modifiables', 8000);
-    else toast(S.annots.length ? `${S.annots.length} annotation(s) existante(s) importée(s) — modifiables` : 'PDF ouvert', 5000);
+    else toast((S.annots.length ? `${S.annots.length} annotation(s) existante(s) importée(s) — modifiables` : 'PDF ouvert')
+      + (pdfScales.length ? ` · échelle lue dans le PDF : ${S.scales[pdfScales[0][0]].label === 'Calibrée' ? S.scales[pdfScales[0][0]].detected : S.scales[pdfScales[0][0]].label}` : ''), 7000);
 
     // Projet en attente (ouvert avant le PDF) ou sauvegarde automatique
     if (pendingProject) {
@@ -384,7 +391,7 @@
     if (!S.vp) return;
     octx.setTransform(dpr * S.zoom, 0, 0, dpr * S.zoom, dpr * S.pan.x, dpr * S.pan.y);
     const R = new LP.CanvasRenderer(octx, S.imgEls);
-    const list = S.annots.filter((a) => a.page === S.pageNum);
+    const list = S.annots.filter((a) => a.page === S.pageNum && shown(a));
     for (const a of list) {
       if (editing && editing.id === a.id) {
         // Pendant l'édition, le texte est affiché par le textarea
@@ -604,7 +611,7 @@
     const t = tol();
     for (let i = S.annots.length - 1; i >= 0; i--) {
       const a = S.annots[i];
-      if (a.page === S.pageNum && LP.hitAnnotation(a, x, y, t)) return a;
+      if (a.page === S.pageNum && shown(a) && LP.hitAnnotation(a, x, y, t)) return a;
     }
     return null;
   }
@@ -812,7 +819,7 @@
         const bx = Math.min(x0, x1), by = Math.min(y0, y1), bw = Math.abs(x1 - x0), bh = Math.abs(y1 - y0);
         if (bw * S.zoom > 3 || bh * S.zoom > 3) {
           for (const a of S.annots) {
-            if (a.page !== S.pageNum) continue;
+            if (a.page !== S.pageNum || !shown(a)) continue;
             const [x, y, w, h] = LP.bboxAnnotation(a);
             if (x >= bx && y >= by && x + w <= bx + bw && y + h <= by + bh) S.sel.add(a.id);
           }
@@ -1018,7 +1025,7 @@
       else if (k === 'c') { copySel(); copiedAt = Date.now(); }
       else if (k === 'v') { clearTimeout(pasteTimer); pasteTimer = setTimeout(paste, 120); }
       else if (k === 'd') { e.preventDefault(); copySel(); paste(); }
-      else if (k === 'a') { e.preventDefault(); S.annots.forEach((a) => a.page === S.pageNum && S.sel.add(a.id)); refreshProps(); drawOverlay(); }
+      else if (k === 'a') { e.preventDefault(); S.annots.forEach((a) => a.page === S.pageNum && shown(a) && S.sel.add(a.id)); refreshProps(); drawOverlay(); }
       return;
     }
     if (e.key === ' ') { spaceDown = true; over.style.cursor = 'grab'; e.preventDefault(); return; }
@@ -1862,6 +1869,7 @@
       }
       h += `<label>Épaisseur (pt) <input type="number" data-k="style.width" min="0" max="50" step="0.25" value="${st.width ?? 1}"></label>
             <label>Opacité <input type="number" data-k="style.opacity" min="0.05" max="1" step="0.05" value="${st.opacity ?? 1}"></label>
+            ${hasFill && st.fill && st.fill !== 'none' ? `<label>Opacité rempl. <input type="number" data-k="style.fillOpacity" min="0" max="1" step="0.05" value="${st.fillOpacity ?? 1}" title="Opacité du remplissage seul (le contour garde l'opacité générale)"></label>` : ''}
             <label>Trait <select data-k="style.dash">
               <option value="solid" ${st.dash === 'solid' || !st.dash ? 'selected' : ''}>Plein</option>
               <option value="dash" ${st.dash === 'dash' ? 'selected' : ''}>Tirets</option>
@@ -1882,6 +1890,7 @@
         });
         h += `<textarea id="newReply" placeholder="Écrire une réponse…"></textarea><div class="row"><button id="btnReply" class="primary">Répondre</button></div></div>`;
       }
+      h += hooks.propsTail.map((f) => f(target) || '').join('');
       h += `<div class="row"><button data-act="dup" title="Dupliquer (Ctrl+D) — ou Alt+glisser">⧉ Dupliquer</button>
             <button data-act="argrid" title="Répéter en rangées × colonnes à espacement donné">▦ Réseau grille</button>
             <button data-act="arzone" title="Remplir une pièce ou une ligne selon un espacement ou un nombre">⬚ Réseau espacement</button></div>`;
@@ -2795,13 +2804,15 @@
     toast('Export PDF en cours…', 60000);
     try {
       const prog = (d, n) => toast(`Export… page ${d}/${n}`, 60000);
+      const list = exportList();
+      const skipped = S.annots.length - list.length;
       const bytes = flatten
-        ? await LP.exportPdf(S.cleanBytes || S.pdfBytes, S.pdf, S.annots, S.images, env, prog)
-        : await LP.exportNative(S.pdfBytes, S.pdf, S.annots, S.images, env, S.native, prog);
+        ? await LP.exportPdf(S.cleanBytes || S.pdfBytes, S.pdf, list, S.images, env, prog)
+        : await LP.exportNative(S.pdfBytes, S.pdf, list, S.images, env, S.native, prog);
       await LP.saveBlob(new Blob([bytes], { type: 'application/pdf' }), baseName() + (flatten ? '_aplati.pdf' : '_annoté.pdf'), {
         types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }],
       });
-      toast('PDF annoté exporté');
+      toast('PDF annoté exporté' + (skipped ? ` — ${skipped} annotation(s) de calques exclus non incluses` : ''), skipped ? 8000 : 2500);
     } catch (e) {
       console.error(e);
       alert("Échec de l'export PDF : " + e.message + (/encrypt/i.test(e.message) ? '\n(Le PDF est protégé.)' : ''));
@@ -2991,7 +3002,10 @@
   }
 
   /* ======================= Interface interne pour les modules ======================= */
-  const hooks = { overlay: [], open: [], page: [], key: [], save: [], load: [], props: [], panels: [], csv: [], tool: {}, propsExtra: [], toolProps: {}, rotate: [], pasteImage: [], propsHead: [], propsBind: [] };
+  const hooks = { overlay: [], open: [], page: [], key: [], save: [], load: [], props: [], panels: [], csv: [], tool: {}, propsExtra: [], toolProps: {}, rotate: [], pasteImage: [], propsHead: [], propsBind: [], propsTail: [], hidden: [], noExport: [] };
+  // Calques : annotation visible à l'écran / incluse dans le PDF exporté
+  const shown = (a) => !hooks.hidden.some((f) => f(a));
+  const exportList = () => S.annots.filter((a) => !hooks.noExport.some((f) => f(a)));
   LP.app = {
     S, env, hooks, $, $$, esc, toast, drawOverlay, drawBase, changed, pushUndo, refreshProps, refreshPanels,
     goPage, setTool, cloneAnnot, openPdfBytes, updateScaleUI, fmtDate, runAction,
@@ -3013,7 +3027,7 @@
   // Accès pour les tests / la console
   window.LumiPlan = {
     state: S, openPdfBytes, setTool,
-    exportPdf: () => LP.exportPdf(S.cleanBytes || S.pdfBytes, S.pdf, S.annots, S.images, env),
-    exportNative: () => LP.exportNative(S.pdfBytes, S.pdf, S.annots, S.images, env, S.native), goPage, buildProject, applyProject };
+    exportPdf: () => LP.exportPdf(S.cleanBytes || S.pdfBytes, S.pdf, exportList(), S.images, env),
+    exportNative: () => LP.exportNative(S.pdfBytes, S.pdf, exportList(), S.images, env, S.native), goPage, buildProject, applyProject };
   init();
 })();

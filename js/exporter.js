@@ -76,11 +76,13 @@
       R.transform(...inv); // repère « page affichée » (y vers le bas) → espace PDF
       for (const a of list) LP.drawAnnotation(R, a, env);
       R.restore();
-      page.pushOperators(...R.ops);
+      // Par paquets : une feuille chargée (> 1000 luminaires) dépasse la limite d'arguments d'un appel
+      for (let i = 0; i < R.ops.length; i += 5000) page.pushOperators(...R.ops.slice(i, i + 5000));
 
       done++;
       if (onProgress) onProgress(done, byPage.size);
     }
+    if (LP.writeViewportScale) doc.getPages().forEach((pg, i) => LP.writeViewportScale(doc, pg, env.scaleFor(i + 1)));
     doc.setProducer('LumiPlan');
     doc.setModificationDate(new Date());
     return await doc.save({ useObjectStreams: true });

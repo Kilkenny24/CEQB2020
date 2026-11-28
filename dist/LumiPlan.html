@@ -180,8 +180,8 @@ h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: v
 
 .tabs { display: flex; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--panel); z-index: 2; }
 .tabs button {
-  flex: 1; flex-direction: column; gap: 2px; border: 0; border-radius: 0; padding: 7px 2px 6px; background: transparent; color: var(--muted);
-  border-bottom: 2px solid transparent; font-size: 11.5px;
+  flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 2px; border: 0; border-radius: 0; padding: 7px 0 6px; background: transparent; color: var(--muted);
+  border-bottom: 2px solid transparent; font-size: 10.5px; letter-spacing: -0.1px; overflow: hidden; white-space: nowrap; text-overflow: clip;
 }
 .tabs button:hover { color: var(--text); background: var(--panel-2); }
 .tabs button.active { border-bottom-color: var(--accent); color: var(--accent); font-weight: 600; }
@@ -238,6 +238,16 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 #annotList .item.sel { background: var(--accent-soft); }
 #annotList .dot { width: 10px; height: 10px; border-radius: 50%; }
 #annotList .meta { color: var(--muted); font-size: 11px; }
+.ly-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.ly-table th { text-align: left; font-weight: 600; color: var(--muted); font-size: 11px; padding: 3px 4px; border-bottom: 1px solid var(--border); }
+.ly-table td { padding: 4px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.ly-table td.num, .ly-table th.num { text-align: right; white-space: nowrap; }
+.ly-table td small { color: var(--muted); }
+.ly-table .ly-name { cursor: pointer; }
+.ly-table .ly-name:hover { color: var(--accent); }
+.ly-table tr.empty td { opacity: .5; }
+.ly-table .ly-own { color: var(--accent); font-size: 10px; }
+.ly-table button { padding: 2px 4px; border: none; background: none; }
 .rot-row { display: flex; gap: 4px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
 .rot-row button { padding: 3px 7px; font-size: 12px; gap: 4px; }
 #pageList .item { padding: 6px 8px; border-radius: 5px; cursor: pointer; display: flex; justify-content: space-between; gap: 6px; }
@@ -412,6 +422,7 @@ dialog h2 { margin: 0 0 14px; font-size: 17px; font-weight: 650; }
       <button data-tab="circuits" title="Circuits et zones de contrôle"><span data-icon="circuit"></span>Circuits</button>
       <button data-tab="cables" title="Câblage : types, longueurs"><span data-icon="cable"></span>Câbles</button>
       <button data-tab="pages" title="Pages et révision"><span data-icon="pages"></span>Pages</button>
+      <button data-tab="layers" title="Calques : afficher / masquer, inclure ou non dans le PDF exporté"><span data-icon="layers"></span>Calques</button>
     </div>
     <section id="tab-symbols" class="tab active">
       <div class="row">
@@ -439,6 +450,7 @@ dialog h2 { margin: 0 0 14px; font-size: 17px; font-weight: 650; }
     <section id="tab-schedule" class="tab"></section>
     <section id="tab-circuits" class="tab"></section>
     <section id="tab-cables" class="tab"></section>
+    <section id="tab-layers" class="tab"></section>
     <section id="tab-pages" class="tab">
       <div id="revisionBox"></div>
       <h3>Pages</h3>
@@ -711,6 +723,7 @@ window.PDFJS_WORKER_SOURCE = "/**\n * @licstart The following is the entire lice
     door: '<path d="M4 20h6M14 20h6" stroke-width="2.4"/><path d="M10 20V10"/><path d="M10 10a10 10 0 0110 10"/>',
     ceiling: '<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18" opacity=".7"/>',
     magnet: '<path d="M6 4v8a6 6 0 0012 0V4"/><path d="M6 4h4v8a2 2 0 004 0V4h4"/><path d="M6 8h4M14 8h4"/>',
+    layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
     rotl: '<path d="M4 4v6h6"/><path d="M4.5 10A8 8 0 1 1 6 16.5"/>',
     rotr: '<path d="M20 4v6h-6"/><path d="M19.5 10A8 8 0 1 0 18 16.5"/>',
     eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -1478,6 +1491,16 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     R.fillStroke();
   }
 
+  // Remplissage et contour, avec opacité de remplissage propre (style.fillOpacity, cf. Bluebeam /FillOpacity)
+  function paintShape(R, s, fill, stroke, path) {
+    const fo = s.fillOpacity;
+    if (fill && fo != null && fo < 1) {
+      const base = s.opacity != null ? s.opacity : 1;
+      R.save(); R.setAlpha(base * fo); R.beginPath(); path(); R.paint(fill, false); R.restore();
+      if (stroke) { R.beginPath(); path(); R.paint(null, true); }
+    } else { R.beginPath(); path(); R.paint(fill, stroke); }
+  }
+
   function norm(p, q) {
     return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.abs(q[0] - p[0]), Math.abs(q[1] - p[1])];
   }
@@ -1635,7 +1658,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
       case 'rect':
       case 'highlight': {
         const [x, y, w, h] = norm(pts[0], pts[1]);
-        R.beginPath(); R.rectPath(x, y, w, h); R.paint(fill, stroke);
+        paintShape(R, s, fill, stroke, () => R.rectPath(x, y, w, h));
         break;
       }
       case 'image': {
@@ -1660,12 +1683,12 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
       }
       case 'ellipse': {
         const [x, y, w, h] = norm(pts[0], pts[1]);
-        R.beginPath(); R.ellipsePath(x + w / 2, y + h / 2, w / 2, h / 2); R.paint(fill, stroke);
+        paintShape(R, s, fill, stroke, () => R.ellipsePath(x + w / 2, y + h / 2, w / 2, h / 2));
         break;
       }
       case 'cloud': {
         const [x, y, w, h] = norm(pts[0], pts[1]);
-        R.beginPath(); cloudPath(R, x, y, w, h, s.arc || 14); R.paint(fill, stroke);
+        paintShape(R, s, fill, stroke, () => cloudPath(R, x, y, w, h, s.arc || 14));
         break;
       }
       case 'ink':
@@ -1709,9 +1732,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
       }
       case 'polygon':
       case 'area': {
-        R.beginPath();
-        if (s.cloud && a.type === 'polygon') cloudPoly(R, pts, s.arc || 14); else R.polyPath(pts, true);
-        R.paint(fill, stroke);
+        paintShape(R, s, fill, stroke, () => { if (s.cloud && a.type === 'polygon') cloudPoly(R, pts, s.arc || 14); else R.polyPath(pts, true); });
         if (a.type === 'area' && pts.length > 2) {
           const sc = env && env.scaleFor(a.page);
           const A = LP.polyArea(pts);
@@ -1731,7 +1752,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
           arrowHead(R, an[0], an[1], pts[0][0], pts[0][1], Math.max(lw, 0.6), color);
         }
         R.setDash(dashFor(s));
-        R.beginPath(); R.rectPath(x, y, w, h); R.paint(fill, stroke);
+        paintShape(R, s, fill, stroke, () => R.rectPath(x, y, w, h));
         const fs = s.fontSize || 10;
         const pad = fs * 0.35;
         const lines = wrapText(R, a.text || '', Math.max(w - 2 * pad, fs), fs);
@@ -2412,11 +2433,13 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
       R.transform(...inv); // repère « page affichée » (y vers le bas) → espace PDF
       for (const a of list) LP.drawAnnotation(R, a, env);
       R.restore();
-      page.pushOperators(...R.ops);
+      // Par paquets : une feuille chargée (> 1000 luminaires) dépasse la limite d'arguments d'un appel
+      for (let i = 0; i < R.ops.length; i += 5000) page.pushOperators(...R.ops.slice(i, i + 5000));
 
       done++;
       if (onProgress) onProgress(done, byPage.size);
     }
+    if (LP.writeViewportScale) doc.getPages().forEach((pg, i) => LP.writeViewportScale(doc, pg, env.scaleFor(i + 1)));
     doc.setProducer('LumiPlan');
     doc.setModificationDate(new Date());
     return await doc.save({ useObjectStreams: true });
@@ -2527,6 +2550,8 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     e.color = colorHex(nums(ctx, d.get(N('C'))));
     e.ic = colorHex(nums(ctx, d.get(N('IC'))));
     e.ca = num(ctx, d.get(N('CA')));
+    e.fillOpacity = num(ctx, d.get(N('FillOpacity'))); // Bluebeam : opacité du remplissage, distincte du contour
+    e.rotate = num(ctx, d.get(N('Rotate')));
     e.lpdata = txt(ctx, d.get(N('LPData')));
     e.lpimg = readLPImg(ctx, d.get(N('LPImg')));
     e.state = txt(ctx, d.get(N('State')));
@@ -2568,8 +2593,9 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     const doc = await L.PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false, parseSpeed: L.ParseSpeeds.Fastest });
     if (doc.isEncrypted) return { encrypted: true, pages: new Map(), importedRefs: new Set(), cleanBytes: bytes };
     const ctx = doc.context;
-    const result = { encrypted: false, pages: new Map(), importedRefs: new Set(), cleanBytes: bytes, count: 0 };
+    const result = { encrypted: false, pages: new Map(), importedRefs: new Set(), cleanBytes: bytes, count: 0, vp: {} };
     const docPages = doc.getPages();
+    docPages.forEach((pg, i) => { const v = readViewportScale(ctx, pg); if (v) result.vp[i + 1] = v; });
 
     for (let i = 0; i < docPages.length; i++) {
       const page = docPages[i];
@@ -2650,6 +2676,65 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     return true;
   }
 
+  /*
+   * Échelle d'une page d'après ses fenêtres de mesure (/VP … /Measure /RL), écrites par AutoCAD, Bluebeam, Revit.
+   * Fenêtre retenue : la plus grande dont l'échelle n'est pas 1:1 (le plan, pas le cartouche).
+   * Retour : { mpp (mètres par point), metric, ratio } ou null.
+   */
+  const UNIT_M = { mm: 0.001, cm: 0.01, m: 1, km: 1000, in: 0.0254, '"': 0.0254, ft: 0.3048, "'": 0.3048, 'ft-in': 0.3048, yd: 0.9144, mi: 1609.344 };
+  function readViewportScale(ctx, page) {
+    try {
+      const L = window.PDFLib;
+      const vps = look(ctx, page.node.get(N('VP')));
+      if (!vps || !vps.asArray) return null;
+      const cands = [];
+      for (const raw of vps.asArray()) {
+        const v = look(ctx, raw);
+        if (!v || !v.get) continue;
+        const m = look(ctx, v.get(N('Measure')));
+        if (!m || !m.get || nm(ctx, m.get(N('Subtype'))) === 'GEO') continue;
+        const X = look(ctx, m.get(N('X')));
+        const x0 = X && X.asArray ? look(ctx, X.asArray()[0]) : null;
+        if (!x0 || !x0.get) continue;
+        const C = num(ctx, x0.get(N('C')));
+        const U = (txt(ctx, x0.get(N('U'))) || '').trim().toLowerCase();
+        const bb = nums(ctx, v.get(N('BBox')));
+        if (!(C > 0)) continue;
+        cands.push({ C, U, area: bb ? Math.abs((bb[2] - bb[0]) * (bb[3] - bb[1])) : 0 });
+      }
+      if (!cands.length) return null;
+      // Unité absente (AutoCAD) : déduite d'une fenêtre « papier » (1 pt = 0,3528 mm ou 1/72 po)
+      const PT = 0.0254 / 72;
+      let blank = null;
+      for (const c of cands) if (!c.U) {
+        if (Math.abs(c.C - PT * 1000) < 1e-3) blank = 'mm';
+        else if (Math.abs(c.C - 1 / 72) < 1e-4) blank = 'in';
+      }
+      const withM = cands.map((c) => ({ ...c, mpp: c.C * (UNIT_M[c.U || blank] || NaN), metric: /^(mm|cm|m|km)$/.test(c.U || blank || '') }))
+        .filter((c) => c.mpp > 0 && Math.abs(c.mpp / PT - 1) > 0.05); // écarte les fenêtres 1:1
+      if (!withM.length) return null;
+      withM.sort((a, b) => b.area - a.area);
+      const best = withM[0];
+      return { mpp: best.mpp, metric: best.metric, ratio: best.mpp / PT };
+    } catch (err) { return null; }
+  }
+  // Fenêtre de mesure écrite pour une page calibrée dans LumiPlan (lue par Bluebeam / Acrobat pour mesurer à l'échelle)
+  function writeViewportScale(doc, page, sc) {
+    const L = window.PDFLib, ctx = doc.context;
+    if (!sc || !(sc.mpp > 0) || sc.fromPdf || page.node.get(N('VP'))) return;
+    const mb = page.getMediaBox();
+    const ratio = sc.mpp / (0.0254 / 72);
+    const metric = sc.unit !== 'ft';
+    const S = (t) => L.PDFString.of(t);
+    const nf = (U, C) => ctx.obj({ Type: 'NumberFormat', U: S(U), C, D: 100, F: 'D' });
+    const X = metric ? [nf('m', sc.mpp)] : [nf('ft', sc.mpp / 0.3048), nf('in', 12)];
+    const A = metric ? [nf('sq m', 1)] : [nf('sq ft', 1)];
+    const rTxt = metric ? `1:${Math.round(ratio)}` : (sc.label && /=/.test(sc.label) ? sc.label : `1:${Math.round(ratio)}`);
+    const measure = ctx.obj({ Type: 'Measure', Subtype: 'RL', R: S(rTxt), X: ctx.obj(X), D: ctx.obj(X), A: ctx.obj(A) });
+    const vp = ctx.obj({ Type: 'Viewport', BBox: [mb.x, mb.y, mb.x + mb.width, mb.y + mb.height], Name: S('LumiPlan'), Measure: measure });
+    page.node.set(N('VP'), ctx.obj([vp]));
+  }
+
   function stamp(a) {
     return JSON.stringify([a.type, a.pts, a.breaks, a.style, a.text, a.comment, a.tag, a.size, a.mode, a.dimL, a.dimW, a.rot, a.showTag, a.sym && a.sym.id, a.markup, a.img]);
   }
@@ -2686,6 +2771,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
       opacity: e.ca != null ? e.ca : 1,
       dash: e.dash ? 'dash' : 'solid',
     };
+    if (e.fillOpacity != null && e.fillOpacity < 1) style.fillOpacity = e.fillOpacity;
     const a = {
       id: LP.uid(), page, pts: [], style, text: '', comment: e.contents || stripRC(e.rc),
       author: e.author, subject: e.subj, created: e.created || new Date().toISOString(), modified: e.modified || e.created || new Date().toISOString(),
@@ -2728,8 +2814,9 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
         a.comment = '';
         style.fontSize = f.fontSize || 10;
         style.textColor = f.textColor || '#000000';
-        style.stroke = f.borderColor || e.color || style.textColor;
-        style.fill = e.ic || e.color || 'none';
+        // Zone de texte : /C = couleur de FOND ; le cadre prend la couleur RG du /DA, sinon celle du texte (Bluebeam)
+        style.stroke = f.borderColor || style.textColor;
+        style.fill = e.color || e.ic || 'none';
         style.width = e.width || 0;
         if (e.it === 'FreeTextCallout' && e.cl && e.cl.length >= 4) {
           a.type = 'callout';
@@ -2765,6 +2852,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
       state: r.state || '', src: { ref: r.ref, popup: r.popup }, srcText: r.contents || stripRC(r.rc),
     }));
     a.src = { ref: e.ref, popup: e.popup };
+    if (e.lpdata) a.src.lp = true;
     a.srcStamp = stamp(a);
     return a;
   }
@@ -2833,7 +2921,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
       const vp = jsPage.getViewport({ scale: 1, rotation: (jsPage.rotate + extra) % 360 });
       const inv = invert(vp.transform);
       const toPdf = (p) => [inv[0] * p[0] + inv[2] * p[1] + inv[4], inv[1] * p[0] + inv[3] * p[1] + inv[5]];
-      const W = { doc, ctx, page, inv, toPdf, font, fontBold, imgRefs, imgSrc, env };
+      const W = { doc, ctx, page, inv, toPdf, font, fontBold, imgRefs, imgSrc, env, pageRot: (jsPage.rotate + extra) % 360 };
       for (const a of list) {
         const ref = writeAnnot(W, a);
         keep.push(ref);
@@ -2847,6 +2935,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
       page.node.set(N('Annots'), ctx.obj(keep));
       if (onProgress) onProgress(pageNum, pages.length);
     }
+    pages.forEach((pg, i) => writeViewportScale(doc, pg, env.scaleFor(i + 1)));
     doc.setModificationDate(new Date());
     return await doc.save({ useObjectStreams: true });
   }
@@ -2898,7 +2987,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     text: 'FreeText', callout: 'FreeText', note: 'Text', symbol: 'Stamp', schedule: 'Stamp', cable: 'PolyLine', room: 'Polygon', door: 'Stamp', image: 'Stamp',
   };
   // Clés de géométrie / apparence réécrites lorsqu'une annotation importée est modifiée
-  const REWRITE = ['AP', 'AS', 'RC', 'DS', 'DA', 'RD', 'L', 'LE', 'Vertices', 'InkList', 'QuadPoints', 'CL', 'IC', 'BE', 'BS', 'Border', 'CA'];
+  const REWRITE = ['AP', 'AS', 'RC', 'DS', 'DA', 'RD', 'L', 'LE', 'Vertices', 'InkList', 'QuadPoints', 'CL', 'IC', 'BE', 'BS', 'Border', 'CA', 'FillOpacity'];
 
   function writeAnnot(W, a) {
     const L = window.PDFLib;
@@ -2940,6 +3029,9 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     const col = rgb(a.type === 'symbol' ? a.sym.color : s.stroke);
     if (col) set('C', ctx.obj(col));
     if (s.opacity != null && s.opacity < 1) set('CA', ctx.obj(r3(s.opacity)));
+    if (s.fillOpacity != null && s.fillOpacity < 1 && s.fill && s.fill !== 'none') set('FillOpacity', ctx.obj(r3(s.fillOpacity)));
+    // Zones de texte sur une page pivotée : Bluebeam redessine le texte selon /Rotate (sinon il apparaît couché)
+    if ((a.type === 'text' || a.type === 'callout') && W.pageRot) set('Rotate', ctx.obj(W.pageRot));
     const bs = { Type: 'Border', W: r3(s.width != null ? s.width : 1), S: s.dash && s.dash !== 'solid' ? 'D' : 'S' };
     if (bs.S === 'D') bs.D = s.dash === 'dot' ? [1, 2] : [4, 3];
     const fillCol = s.fill && s.fill !== 'none' ? rgb(s.fill) : null;
@@ -3064,7 +3156,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     return ctx.register(d);
   }
 
-  Object.assign(LP, { readNative, nativeToModel: toModel, exportNative, annotStamp: stamp });
+  Object.assign(LP, { readNative, nativeToModel: toModel, exportNative, annotStamp: stamp, writeViewportScale });
 })();
 
 </script>
@@ -3242,6 +3334,12 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     S.sel.clear();
     S.scales = {};
     S.rot = {};
+    // Échelle intégrée au PDF (AutoCAD, Bluebeam…) : appliquée d'office, un projet enregistré la remplace
+    const pdfScales = Object.entries(native.vp || {});
+    for (const [n, v] of pdfScales) {
+      const pre = LP.SCALE_PRESETS.find((p) => Math.abs(p.mpp / v.mpp - 1) < 0.005);
+      S.scales[n] = { mpp: v.mpp, unit: v.metric ? 'mm' : 'ft', label: pre ? pre.label : 'Calibrée', detected: `1:${Math.round(v.ratio)}`, fromPdf: true };
+    }
     S.undo = []; S.redo = [];
     S.projHandle = null;
     S.dirty = false;
@@ -3252,7 +3350,8 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     await goPage(1, true);
     if (native.encrypted) toast('PDF protégé : annotations existantes non modifiables', 8000);
     else if (native.failed) toast('Annotations existantes illisibles : affichées sans être modifiables', 8000);
-    else toast(S.annots.length ? `${S.annots.length} annotation(s) existante(s) importée(s) — modifiables` : 'PDF ouvert', 5000);
+    else toast((S.annots.length ? `${S.annots.length} annotation(s) existante(s) importée(s) — modifiables` : 'PDF ouvert')
+      + (pdfScales.length ? ` · échelle lue dans le PDF : ${S.scales[pdfScales[0][0]].label === 'Calibrée' ? S.scales[pdfScales[0][0]].detected : S.scales[pdfScales[0][0]].label}` : ''), 7000);
 
     // Projet en attente (ouvert avant le PDF) ou sauvegarde automatique
     if (pendingProject) {
@@ -3455,7 +3554,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     if (!S.vp) return;
     octx.setTransform(dpr * S.zoom, 0, 0, dpr * S.zoom, dpr * S.pan.x, dpr * S.pan.y);
     const R = new LP.CanvasRenderer(octx, S.imgEls);
-    const list = S.annots.filter((a) => a.page === S.pageNum);
+    const list = S.annots.filter((a) => a.page === S.pageNum && shown(a));
     for (const a of list) {
       if (editing && editing.id === a.id) {
         // Pendant l'édition, le texte est affiché par le textarea
@@ -3675,7 +3774,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     const t = tol();
     for (let i = S.annots.length - 1; i >= 0; i--) {
       const a = S.annots[i];
-      if (a.page === S.pageNum && LP.hitAnnotation(a, x, y, t)) return a;
+      if (a.page === S.pageNum && shown(a) && LP.hitAnnotation(a, x, y, t)) return a;
     }
     return null;
   }
@@ -3883,7 +3982,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
         const bx = Math.min(x0, x1), by = Math.min(y0, y1), bw = Math.abs(x1 - x0), bh = Math.abs(y1 - y0);
         if (bw * S.zoom > 3 || bh * S.zoom > 3) {
           for (const a of S.annots) {
-            if (a.page !== S.pageNum) continue;
+            if (a.page !== S.pageNum || !shown(a)) continue;
             const [x, y, w, h] = LP.bboxAnnotation(a);
             if (x >= bx && y >= by && x + w <= bx + bw && y + h <= by + bh) S.sel.add(a.id);
           }
@@ -4089,7 +4188,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
       else if (k === 'c') { copySel(); copiedAt = Date.now(); }
       else if (k === 'v') { clearTimeout(pasteTimer); pasteTimer = setTimeout(paste, 120); }
       else if (k === 'd') { e.preventDefault(); copySel(); paste(); }
-      else if (k === 'a') { e.preventDefault(); S.annots.forEach((a) => a.page === S.pageNum && S.sel.add(a.id)); refreshProps(); drawOverlay(); }
+      else if (k === 'a') { e.preventDefault(); S.annots.forEach((a) => a.page === S.pageNum && shown(a) && S.sel.add(a.id)); refreshProps(); drawOverlay(); }
       return;
     }
     if (e.key === ' ') { spaceDown = true; over.style.cursor = 'grab'; e.preventDefault(); return; }
@@ -4933,6 +5032,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
       }
       h += `<label>Épaisseur (pt) <input type="number" data-k="style.width" min="0" max="50" step="0.25" value="${st.width ?? 1}"></label>
             <label>Opacité <input type="number" data-k="style.opacity" min="0.05" max="1" step="0.05" value="${st.opacity ?? 1}"></label>
+            ${hasFill && st.fill && st.fill !== 'none' ? `<label>Opacité rempl. <input type="number" data-k="style.fillOpacity" min="0" max="1" step="0.05" value="${st.fillOpacity ?? 1}" title="Opacité du remplissage seul (le contour garde l'opacité générale)"></label>` : ''}
             <label>Trait <select data-k="style.dash">
               <option value="solid" ${st.dash === 'solid' || !st.dash ? 'selected' : ''}>Plein</option>
               <option value="dash" ${st.dash === 'dash' ? 'selected' : ''}>Tirets</option>
@@ -4953,6 +5053,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
         });
         h += `<textarea id="newReply" placeholder="Écrire une réponse…"></textarea><div class="row"><button id="btnReply" class="primary">Répondre</button></div></div>`;
       }
+      h += hooks.propsTail.map((f) => f(target) || '').join('');
       h += `<div class="row"><button data-act="dup" title="Dupliquer (Ctrl+D) — ou Alt+glisser">⧉ Dupliquer</button>
             <button data-act="argrid" title="Répéter en rangées × colonnes à espacement donné">▦ Réseau grille</button>
             <button data-act="arzone" title="Remplir une pièce ou une ligne selon un espacement ou un nombre">⬚ Réseau espacement</button></div>`;
@@ -5866,13 +5967,15 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     toast('Export PDF en cours…', 60000);
     try {
       const prog = (d, n) => toast(`Export… page ${d}/${n}`, 60000);
+      const list = exportList();
+      const skipped = S.annots.length - list.length;
       const bytes = flatten
-        ? await LP.exportPdf(S.cleanBytes || S.pdfBytes, S.pdf, S.annots, S.images, env, prog)
-        : await LP.exportNative(S.pdfBytes, S.pdf, S.annots, S.images, env, S.native, prog);
+        ? await LP.exportPdf(S.cleanBytes || S.pdfBytes, S.pdf, list, S.images, env, prog)
+        : await LP.exportNative(S.pdfBytes, S.pdf, list, S.images, env, S.native, prog);
       await LP.saveBlob(new Blob([bytes], { type: 'application/pdf' }), baseName() + (flatten ? '_aplati.pdf' : '_annoté.pdf'), {
         types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }],
       });
-      toast('PDF annoté exporté');
+      toast('PDF annoté exporté' + (skipped ? ` — ${skipped} annotation(s) de calques exclus non incluses` : ''), skipped ? 8000 : 2500);
     } catch (e) {
       console.error(e);
       alert("Échec de l'export PDF : " + e.message + (/encrypt/i.test(e.message) ? '\n(Le PDF est protégé.)' : ''));
@@ -6062,7 +6165,10 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
   }
 
   /* ======================= Interface interne pour les modules ======================= */
-  const hooks = { overlay: [], open: [], page: [], key: [], save: [], load: [], props: [], panels: [], csv: [], tool: {}, propsExtra: [], toolProps: {}, rotate: [], pasteImage: [], propsHead: [], propsBind: [] };
+  const hooks = { overlay: [], open: [], page: [], key: [], save: [], load: [], props: [], panels: [], csv: [], tool: {}, propsExtra: [], toolProps: {}, rotate: [], pasteImage: [], propsHead: [], propsBind: [], propsTail: [], hidden: [], noExport: [] };
+  // Calques : annotation visible à l'écran / incluse dans le PDF exporté
+  const shown = (a) => !hooks.hidden.some((f) => f(a));
+  const exportList = () => S.annots.filter((a) => !hooks.noExport.some((f) => f(a)));
   LP.app = {
     S, env, hooks, $, $$, esc, toast, drawOverlay, drawBase, changed, pushUndo, refreshProps, refreshPanels,
     goPage, setTool, cloneAnnot, openPdfBytes, updateScaleUI, fmtDate, runAction,
@@ -6084,8 +6190,8 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
   // Accès pour les tests / la console
   window.LumiPlan = {
     state: S, openPdfBytes, setTool,
-    exportPdf: () => LP.exportPdf(S.cleanBytes || S.pdfBytes, S.pdf, S.annots, S.images, env),
-    exportNative: () => LP.exportNative(S.pdfBytes, S.pdf, S.annots, S.images, env, S.native), goPage, buildProject, applyProject };
+    exportPdf: () => LP.exportPdf(S.cleanBytes || S.pdfBytes, S.pdf, exportList(), S.images, env),
+    exportNative: () => LP.exportNative(S.pdfBytes, S.pdf, exportList(), S.images, env, S.native), goPage, buildProject, applyProject };
   init();
 })();
 
@@ -8212,6 +8318,184 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
   });
 
   LP.images = { ingest, insertFiles, CFG };
+})();
+
+</script>
+<script>/* js/layers.js */
+/*
+ * Calques : regroupent les annotations pour les masquer à l'écran et/ou les exclure du PDF exporté.
+ * Calques automatiques (selon la nature de l'annotation) + calques créés par l'utilisateur
+ * (ex. « Notes internes », jamais exporté). Une annotation peut être placée dans un calque
+ * personnalisé ; sinon elle suit son calque automatique.
+ */
+(function () {
+  'use strict';
+  const LP = window.LP;
+  const app = LP.app;
+  const { S, $, esc, hooks } = app;
+
+  const AUTO = [
+    { id: 'lum', name: 'Luminaires' },
+    { id: 'urg', name: "Éclairage d'urgence" },
+    { id: 'ctl', name: "Contrôles d'éclairage" },
+    { id: 'cab', name: 'Câblage' },
+    { id: 'esp', name: 'Locaux, portes, plafonds' },
+    { id: 'mes', name: 'Mesures' },
+    { id: 'ann', name: 'Annotations' },
+    { id: 'img', name: 'Images' },
+    { id: 'tab', name: 'Tableau des luminaires' },
+    { id: 'pdf', name: "Commentaires d'origine du PDF" },
+  ];
+  const DEFAULT_CUSTOM = [{ id: 'u-int', name: 'Notes internes', vis: true, print: false }];
+  let L = fresh();
+
+  function fresh() {
+    const o = { order: [], map: {} };
+    for (const a of AUTO) { o.order.push(a.id); o.map[a.id] = { id: a.id, name: a.name, vis: true, print: true, auto: true }; }
+    for (const c of DEFAULT_CUSTOM) { o.order.push(c.id); o.map[c.id] = Object.assign({ auto: false }, c); }
+    return o;
+  }
+
+  function autoLayer(a) {
+    if (a.src && !a.src.lp) return 'pdf'; // annotation d'un autre logiciel (Bluebeam, Acrobat…)
+    switch (a.type) {
+      case 'symbol': {
+        if (LP.isControlSym(a.sym)) return 'ctl';
+        const t = `${(a.sym && a.sym.cat) || ''} ${(a.sym && a.sym.name) || ''}`;
+        return /urgence|sortie|secours|exit|emergency/i.test(t) ? 'urg' : 'lum';
+      }
+      case 'cable': return 'cab';
+      case 'room': case 'door': return 'esp';
+      case 'length': case 'polylength': case 'area': case 'calibrate': return 'mes';
+      case 'image': return 'img';
+      case 'schedule': return 'tab';
+      default: return 'ann';
+    }
+  }
+  function layerOf(a) { return a.layer && L.map[a.layer] ? a.layer : autoLayer(a); }
+  const isShown = (a) => L.map[layerOf(a)].vis !== false;
+  const isPrinted = (a) => L.map[layerOf(a)].print !== false;
+
+  hooks.hidden.push((a) => !isShown(a));
+  hooks.noExport.push((a) => !isPrinted(a));
+
+  /* ---------------- Persistance (projet) ---------------- */
+  hooks.save.push((ext) => {
+    ext.layers = { order: L.order, map: Object.fromEntries(L.order.map((id) => [id, { name: L.map[id].name, vis: L.map[id].vis, print: L.map[id].print, auto: !!L.map[id].auto }])) };
+  });
+  hooks.load.push((ext) => {
+    L = fresh();
+    const s = ext && ext.layers;
+    if (!s || !s.map) return;
+    for (const id of s.order || Object.keys(s.map)) {
+      const v = s.map[id];
+      if (!v) continue;
+      if (L.map[id]) Object.assign(L.map[id], { vis: v.vis !== false, print: v.print !== false }, L.map[id].auto ? {} : { name: v.name || L.map[id].name });
+      else if (!v.auto) { L.map[id] = { id, name: v.name || 'Calque', vis: v.vis !== false, print: v.print !== false, auto: false }; L.order.push(id); }
+    }
+  });
+  hooks.open.push(() => { L = fresh(); render(); });
+
+  /* ---------------- Propriétés : choix du calque ---------------- */
+  hooks.propsTail.push((target) => {
+    if (!target.length) return '';
+    const cur = new Set(target.map((a) => a.layer && L.map[a.layer] ? a.layer : ''));
+    const one = cur.size === 1 ? [...cur][0] : null;
+    const autoNames = [...new Set(target.map((a) => L.map[autoLayer(a)].name))].join(', ');
+    const customs = L.order.filter((id) => !L.map[id].auto);
+    return `<label>Calque <select data-layer>
+        <option value="" ${one === '' ? 'selected' : ''}>Automatique (${esc(autoNames)})</option>
+        ${customs.map((id) => `<option value="${id}" ${one === id ? 'selected' : ''}>${esc(L.map[id].name)}${L.map[id].print ? '' : ' — non exporté'}</option>`).join('')}
+        ${one == null ? '<option value="*" selected>(plusieurs)</option>' : ''}
+        <option value="+">Nouveau calque…</option></select></label>`;
+  });
+  hooks.propsBind.push((box, target) => {
+    const sel = box.querySelector('[data-layer]');
+    if (!sel) return;
+    sel.addEventListener('change', () => {
+      let v = sel.value;
+      if (v === '*') return;
+      if (v === '+') { v = createLayer(); if (!v) return app.refreshProps(); }
+      app.pushUndo();
+      for (const a of target) { if (v) a.layer = v; else delete a.layer; }
+      const ly = L.map[v || autoLayer(target[0])];
+      if (ly && !ly.vis) S.sel.clear();
+      app.changed(); app.refreshProps(); render();
+      if (v && !L.map[v].print) app.toast(`${target.length} annotation(s) dans « ${L.map[v].name} » : visibles ici, absentes du PDF exporté`, 6000);
+    });
+  });
+
+  function createLayer() {
+    const name = prompt('Nom du nouveau calque :', 'Calque ' + (L.order.filter((id) => !L.map[id].auto).length + 1));
+    if (!name || !name.trim()) return null;
+    const id = 'u-' + LP.uid();
+    L.map[id] = { id, name: name.trim(), vis: true, print: true, auto: false };
+    L.order.push(id);
+    app.changed();
+    return id;
+  }
+
+  /* ---------------- Onglet Calques ---------------- */
+  function counts() {
+    const m = {};
+    for (const id of L.order) m[id] = { here: 0, all: 0 };
+    for (const a of S.annots) { const c = m[layerOf(a)]; c.all++; if (a.page === S.pageNum) c.here++; }
+    return m;
+  }
+  function render() {
+    const box = $('#tab-layers');
+    if (!box) return;
+    const c = counts();
+    const excluded = S.annots.filter((a) => !isPrinted(a)).length;
+    let h = `<p class="hint">👁 visible à l'écran · <b>PDF</b> inclus dans le PDF exporté. Les calques vides sont grisés.</p>
+      <table class="ly-table"><thead><tr><th></th><th>Calque</th><th class="num" title="Feuille courante / tout le document">Nb</th><th title="Visible à l'écran">👁</th><th title="Inclus dans le PDF exporté">PDF</th><th></th></tr></thead><tbody>`;
+    for (const id of L.order) {
+      const ly = L.map[id], n = c[id];
+      h += `<tr data-id="${id}" class="${n.all ? '' : 'empty'}">
+        <td>${ly.auto ? '' : '<span class="ly-own" title="Calque personnalisé">●</span>'}</td>
+        <td class="ly-name" title="Cliquer pour sélectionner ses annotations sur la feuille">${esc(ly.name)}</td>
+        <td class="num">${n.here}<small>/${n.all}</small></td>
+        <td><input type="checkbox" data-f="vis" ${ly.vis ? 'checked' : ''}></td>
+        <td><input type="checkbox" data-f="print" ${ly.print ? 'checked' : ''}></td>
+        <td>${ly.auto ? '' : `<button data-a="ren" title="Renommer">${LP.icon('edit')}</button><button data-a="del" title="Supprimer le calque (ses annotations reviennent à leur calque automatique)">${LP.icon('trash')}</button>`}</td></tr>`;
+    }
+    h += `</tbody></table>
+      <div class="row"><button id="lyNew">${LP.icon('plus')}Nouveau calque</button><button id="lyAll">Tout afficher</button></div>
+      ${excluded ? `<p class="hint" style="color:var(--danger)"><b>${excluded}</b> annotation(s) ne seront pas dans le PDF exporté.</p>` : ''}
+      <p class="hint">Pour placer des annotations dans un calque personnalisé : sélectionnez-les, puis choisissez le <b>Calque</b> dans les propriétés.
+      Un calque exclu de l'export est retiré du fichier exporté (pas seulement masqué) : vos notes internes ne peuvent pas être réaffichées par le destinataire.
+      Exclure « Commentaires d'origine du PDF » retire aussi ces commentaires du PDF exporté.</p>`;
+    box.innerHTML = h;
+    box.querySelectorAll('tr[data-id]').forEach((tr) => {
+      const id = tr.dataset.id, ly = L.map[id];
+      tr.querySelectorAll('input[data-f]').forEach((cb) => cb.addEventListener('change', () => {
+        ly[cb.dataset.f] = cb.checked;
+        if (cb.dataset.f === 'vis' && !cb.checked) for (const a of S.annots) if (S.sel.has(a.id) && layerOf(a) === id) S.sel.delete(a.id);
+        app.changed(); app.refreshProps(); render();
+      }));
+      tr.querySelector('.ly-name').addEventListener('click', () => {
+        if (!ly.vis) { app.toast('Calque masqué : affichez-le d\'abord'); return; }
+        const ids = S.annots.filter((a) => a.page === S.pageNum && layerOf(a) === id).map((a) => a.id);
+        app.setTool('select'); S.sel = new Set(ids); app.refreshProps(); app.drawOverlay();
+        app.toast(`${ids.length} annotation(s) du calque « ${ly.name} » sélectionnée(s) sur cette feuille`);
+      });
+      const ren = tr.querySelector('[data-a=ren]'), del = tr.querySelector('[data-a=del]');
+      if (ren) ren.addEventListener('click', () => { const v = prompt('Nouveau nom :', ly.name); if (v && v.trim()) { ly.name = v.trim(); app.changed(); render(); app.refreshProps(); } });
+      if (del) del.addEventListener('click', () => {
+        const n = S.annots.filter((a) => a.layer === id).length;
+        if (!confirm(`Supprimer le calque « ${ly.name} » ?${n ? `\n${n} annotation(s) reviendront à leur calque automatique (elles ne sont pas supprimées).` : ''}`)) return;
+        app.pushUndo();
+        S.annots.forEach((a) => { if (a.layer === id) delete a.layer; });
+        delete L.map[id]; L.order = L.order.filter((x) => x !== id);
+        app.changed(); render(); app.refreshProps();
+      });
+    });
+    box.querySelector('#lyNew').onclick = () => { if (createLayer()) render(); };
+    box.querySelector('#lyAll').onclick = () => { L.order.forEach((id) => { L.map[id].vis = true; }); app.changed(); render(); };
+  }
+  hooks.panels.push(render);
+
+  LP.layers = { layerOf, autoLayer, isShown, isPrinted, get state() { return L; }, createLayer };
 })();
 
 </script>

@@ -98,6 +98,8 @@
     e.color = colorHex(nums(ctx, d.get(N('C'))));
     e.ic = colorHex(nums(ctx, d.get(N('IC'))));
     e.ca = num(ctx, d.get(N('CA')));
+    e.fillOpacity = num(ctx, d.get(N('FillOpacity'))); // Bluebeam : opacité du remplissage, distincte du contour
+    e.rotate = num(ctx, d.get(N('Rotate')));
     e.lpdata = txt(ctx, d.get(N('LPData')));
     e.lpimg = readLPImg(ctx, d.get(N('LPImg')));
     e.state = txt(ctx, d.get(N('State')));
@@ -139,8 +141,9 @@
     const doc = await L.PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false, parseSpeed: L.ParseSpeeds.Fastest });
     if (doc.isEncrypted) return { encrypted: true, pages: new Map(), importedRefs: new Set(), cleanBytes: bytes };
     const ctx = doc.context;
-    const result = { encrypted: false, pages: new Map(), importedRefs: new Set(), cleanBytes: bytes, count: 0 };
+    const result = { encrypted: false, pages: new Map(), importedRefs: new Set(), cleanBytes: bytes, count: 0, vp: {} };
     const docPages = doc.getPages();
+    docPages.forEach((pg, i) => { const v = readViewportScale(ctx, pg); if (v) result.vp[i + 1] = v; });
 
     for (let i = 0; i < docPages.length; i++) {
       const page = docPages[i];
@@ -221,6 +224,65 @@
     return true;
   }
 
+  /*
+   * Échelle d'une page d'après ses fenêtres de mesure (/VP … /Measure /RL), écrites par AutoCAD, Bluebeam, Revit.
+   * Fenêtre retenue : la plus grande dont l'échelle n'est pas 1:1 (le plan, pas le cartouche).
+   * Retour : { mpp (mètres par point), metric, ratio } ou null.
+   */
+  const UNIT_M = { mm: 0.001, cm: 0.01, m: 1, km: 1000, in: 0.0254, '"': 0.0254, ft: 0.3048, "'": 0.3048, 'ft-in': 0.3048, yd: 0.9144, mi: 1609.344 };
+  function readViewportScale(ctx, page) {
+    try {
+      const L = window.PDFLib;
+      const vps = look(ctx, page.node.get(N('VP')));
+      if (!vps || !vps.asArray) return null;
+      const cands = [];
+      for (const raw of vps.asArray()) {
+        const v = look(ctx, raw);
+        if (!v || !v.get) continue;
+        const m = look(ctx, v.get(N('Measure')));
+        if (!m || !m.get || nm(ctx, m.get(N('Subtype'))) === 'GEO') continue;
+        const X = look(ctx, m.get(N('X')));
+        const x0 = X && X.asArray ? look(ctx, X.asArray()[0]) : null;
+        if (!x0 || !x0.get) continue;
+        const C = num(ctx, x0.get(N('C')));
+        const U = (txt(ctx, x0.get(N('U'))) || '').trim().toLowerCase();
+        const bb = nums(ctx, v.get(N('BBox')));
+        if (!(C > 0)) continue;
+        cands.push({ C, U, area: bb ? Math.abs((bb[2] - bb[0]) * (bb[3] - bb[1])) : 0 });
+      }
+      if (!cands.length) return null;
+      // Unité absente (AutoCAD) : déduite d'une fenêtre « papier » (1 pt = 0,3528 mm ou 1/72 po)
+      const PT = 0.0254 / 72;
+      let blank = null;
+      for (const c of cands) if (!c.U) {
+        if (Math.abs(c.C - PT * 1000) < 1e-3) blank = 'mm';
+        else if (Math.abs(c.C - 1 / 72) < 1e-4) blank = 'in';
+      }
+      const withM = cands.map((c) => ({ ...c, mpp: c.C * (UNIT_M[c.U || blank] || NaN), metric: /^(mm|cm|m|km)$/.test(c.U || blank || '') }))
+        .filter((c) => c.mpp > 0 && Math.abs(c.mpp / PT - 1) > 0.05); // écarte les fenêtres 1:1
+      if (!withM.length) return null;
+      withM.sort((a, b) => b.area - a.area);
+      const best = withM[0];
+      return { mpp: best.mpp, metric: best.metric, ratio: best.mpp / PT };
+    } catch (err) { return null; }
+  }
+  // Fenêtre de mesure écrite pour une page calibrée dans LumiPlan (lue par Bluebeam / Acrobat pour mesurer à l'échelle)
+  function writeViewportScale(doc, page, sc) {
+    const L = window.PDFLib, ctx = doc.context;
+    if (!sc || !(sc.mpp > 0) || sc.fromPdf || page.node.get(N('VP'))) return;
+    const mb = page.getMediaBox();
+    const ratio = sc.mpp / (0.0254 / 72);
+    const metric = sc.unit !== 'ft';
+    const S = (t) => L.PDFString.of(t);
+    const nf = (U, C) => ctx.obj({ Type: 'NumberFormat', U: S(U), C, D: 100, F: 'D' });
+    const X = metric ? [nf('m', sc.mpp)] : [nf('ft', sc.mpp / 0.3048), nf('in', 12)];
+    const A = metric ? [nf('sq m', 1)] : [nf('sq ft', 1)];
+    const rTxt = metric ? `1:${Math.round(ratio)}` : (sc.label && /=/.test(sc.label) ? sc.label : `1:${Math.round(ratio)}`);
+    const measure = ctx.obj({ Type: 'Measure', Subtype: 'RL', R: S(rTxt), X: ctx.obj(X), D: ctx.obj(X), A: ctx.obj(A) });
+    const vp = ctx.obj({ Type: 'Viewport', BBox: [mb.x, mb.y, mb.x + mb.width, mb.y + mb.height], Name: S('LumiPlan'), Measure: measure });
+    page.node.set(N('VP'), ctx.obj([vp]));
+  }
+
   function stamp(a) {
     return JSON.stringify([a.type, a.pts, a.breaks, a.style, a.text, a.comment, a.tag, a.size, a.mode, a.dimL, a.dimW, a.rot, a.showTag, a.sym && a.sym.id, a.markup, a.img]);
   }
@@ -257,6 +319,7 @@
       opacity: e.ca != null ? e.ca : 1,
       dash: e.dash ? 'dash' : 'solid',
     };
+    if (e.fillOpacity != null && e.fillOpacity < 1) style.fillOpacity = e.fillOpacity;
     const a = {
       id: LP.uid(), page, pts: [], style, text: '', comment: e.contents || stripRC(e.rc),
       author: e.author, subject: e.subj, created: e.created || new Date().toISOString(), modified: e.modified || e.created || new Date().toISOString(),
@@ -299,8 +362,9 @@
         a.comment = '';
         style.fontSize = f.fontSize || 10;
         style.textColor = f.textColor || '#000000';
-        style.stroke = f.borderColor || e.color || style.textColor;
-        style.fill = e.ic || e.color || 'none';
+        // Zone de texte : /C = couleur de FOND ; le cadre prend la couleur RG du /DA, sinon celle du texte (Bluebeam)
+        style.stroke = f.borderColor || style.textColor;
+        style.fill = e.color || e.ic || 'none';
         style.width = e.width || 0;
         if (e.it === 'FreeTextCallout' && e.cl && e.cl.length >= 4) {
           a.type = 'callout';
@@ -336,6 +400,7 @@
       state: r.state || '', src: { ref: r.ref, popup: r.popup }, srcText: r.contents || stripRC(r.rc),
     }));
     a.src = { ref: e.ref, popup: e.popup };
+    if (e.lpdata) a.src.lp = true;
     a.srcStamp = stamp(a);
     return a;
   }
@@ -404,7 +469,7 @@
       const vp = jsPage.getViewport({ scale: 1, rotation: (jsPage.rotate + extra) % 360 });
       const inv = invert(vp.transform);
       const toPdf = (p) => [inv[0] * p[0] + inv[2] * p[1] + inv[4], inv[1] * p[0] + inv[3] * p[1] + inv[5]];
-      const W = { doc, ctx, page, inv, toPdf, font, fontBold, imgRefs, imgSrc, env };
+      const W = { doc, ctx, page, inv, toPdf, font, fontBold, imgRefs, imgSrc, env, pageRot: (jsPage.rotate + extra) % 360 };
       for (const a of list) {
         const ref = writeAnnot(W, a);
         keep.push(ref);
@@ -418,6 +483,7 @@
       page.node.set(N('Annots'), ctx.obj(keep));
       if (onProgress) onProgress(pageNum, pages.length);
     }
+    pages.forEach((pg, i) => writeViewportScale(doc, pg, env.scaleFor(i + 1)));
     doc.setModificationDate(new Date());
     return await doc.save({ useObjectStreams: true });
   }
@@ -469,7 +535,7 @@
     text: 'FreeText', callout: 'FreeText', note: 'Text', symbol: 'Stamp', schedule: 'Stamp', cable: 'PolyLine', room: 'Polygon', door: 'Stamp', image: 'Stamp',
   };
   // Clés de géométrie / apparence réécrites lorsqu'une annotation importée est modifiée
-  const REWRITE = ['AP', 'AS', 'RC', 'DS', 'DA', 'RD', 'L', 'LE', 'Vertices', 'InkList', 'QuadPoints', 'CL', 'IC', 'BE', 'BS', 'Border', 'CA'];
+  const REWRITE = ['AP', 'AS', 'RC', 'DS', 'DA', 'RD', 'L', 'LE', 'Vertices', 'InkList', 'QuadPoints', 'CL', 'IC', 'BE', 'BS', 'Border', 'CA', 'FillOpacity'];
 
   function writeAnnot(W, a) {
     const L = window.PDFLib;
@@ -511,6 +577,9 @@
     const col = rgb(a.type === 'symbol' ? a.sym.color : s.stroke);
     if (col) set('C', ctx.obj(col));
     if (s.opacity != null && s.opacity < 1) set('CA', ctx.obj(r3(s.opacity)));
+    if (s.fillOpacity != null && s.fillOpacity < 1 && s.fill && s.fill !== 'none') set('FillOpacity', ctx.obj(r3(s.fillOpacity)));
+    // Zones de texte sur une page pivotée : Bluebeam redessine le texte selon /Rotate (sinon il apparaît couché)
+    if ((a.type === 'text' || a.type === 'callout') && W.pageRot) set('Rotate', ctx.obj(W.pageRot));
     const bs = { Type: 'Border', W: r3(s.width != null ? s.width : 1), S: s.dash && s.dash !== 'solid' ? 'D' : 'S' };
     if (bs.S === 'D') bs.D = s.dash === 'dot' ? [1, 2] : [4, 3];
     const fillCol = s.fill && s.fill !== 'none' ? rgb(s.fill) : null;
@@ -635,5 +704,5 @@
     return ctx.register(d);
   }
 
-  Object.assign(LP, { readNative, nativeToModel: toModel, exportNative, annotStamp: stamp });
+  Object.assign(LP, { readNative, nativeToModel: toModel, exportNative, annotStamp: stamp, writeViewportScale });
 })();

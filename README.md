@@ -208,6 +208,20 @@ d'éclairage** (détecteurs, interrupteurs, gradateurs, photocellules, capteurs,
 sont reconnus par la catégorie ou le nom du symbole. Bouton **Hauteurs** : inscrit la hauteur sous chaque luminaire, aussi
 dans le PDF exporté.
 
+## Calques (onglet *Calques*)
+
+Chaque annotation appartient à un calque : automatique selon sa nature (Luminaires, Éclairage d'urgence, Contrôles, Câblage,
+Locaux/portes/plafonds, Mesures, Annotations, Images, Tableau, **Commentaires d'origine du PDF** = ceux de Bluebeam, Acrobat…),
+ou à un calque que vous créez. Deux réglages par calque :
+
+- **👁** : visible à l'écran (un calque masqué n'est ni dessiné ni sélectionnable) ;
+- **PDF** : inclus dans le PDF exporté. Décoché, ses annotations sont **retirées du fichier exporté** (pas seulement masquées) :
+  le destinataire ne peut pas les réafficher.
+
+Le calque **Notes internes** existe d'office et n'est jamais exporté : sélectionnez des annotations, puis *Calque* dans les
+propriétés (ou *Nouveau calque…*). Cliquer le nom d'un calque sélectionne ses annotations sur la feuille. Les réglages sont
+enregistrés avec le projet. L'export signale combien d'annotations ont été laissées de côté.
+
 ## Images (photos, logos, captures)
 
 Bouton **Image** (ruban *Annotation*), **glisser-déposer** un fichier sur le plan, ou **Ctrl+V** d'une capture d'écran.
@@ -287,8 +301,16 @@ Elles deviennent des annotations LumiPlan ordinaires : on peut les déplacer, mo
 
 ## Limites connues (à lire avant de l'utiliser en production)
 
-- **Tests faits avec des PDF générés, pas avec de vrais fichiers Bluebeam.** Le format est standard, mais vérifiez sur un vrai
-  dossier de plans avant de vous y fier : ouvrez le PDF exporté dans Bluebeam et comparez.
+- **Compatibilité Bluebeam** : vérifiée sur un vrai plan annoté dans Bluebeam (page pivotée à 270°, flèches, zones de texte,
+  rectangles et polygones à remplissage transparent, nuage, instantanés) : import, rendu et réexport conformes. L'ouverture
+  du PDF *exporté* dans Bluebeam lui-même n'a pas été testée ici : faites-le sur un premier projet.
+- **Échelles** : celle enregistrée dans le PDF (AutoCAD, Bluebeam, Revit — fenêtres de mesure /VP) est appliquée à l'ouverture ;
+  à l'export, l'échelle de chaque page calibrée est écrite dans le PDF pour que Bluebeam/Acrobat mesurent à l'échelle.
+  Si une feuille contient plusieurs fenêtres à des échelles différentes, LumiPlan retient la plus grande (le plan principal).
+- Les mesures LumiPlan arrivent dans Bluebeam comme des lignes / polygones annotés (valeur dans le commentaire), pas comme des
+  objets de mesure Bluebeam recalculables.
+- Les calques personnalisés sont enregistrés dans le projet LumiPlan, pas dans le PDF : un PDF exporté rouvert sans son projet
+  remet les annotations dans leurs calques automatiques.
 - Quand vous modifiez une annotation importée, sa mise en forme riche (gras, polices multiples) est remplacée par du texte simple ;
   une mesure Bluebeam modifiée est recalculée par Bluebeam, pas par LumiPlan.
 - Les tampons d'autres logiciels sont visibles mais pas modifiables.
@@ -303,7 +325,7 @@ Elles deviennent des annotations LumiPlan ordinaires : on peut les déplacer, mo
 - **Circuits** : un « dispositif de contrôle » est reconnu par la catégorie ou le nom du symbole (contrôle, détecteur, interrupteur,
   gradateur, capteur). Renommez vos symboles en conséquence pour que la vérification des zones soit fiable.
 - Documents récents, ouverture dans le dossier du PDF et enregistrement automatique : Chrome et Edge seulement.
-- Pas d'accrochage (snap) aux objets du PDF, pas de calques, pas de sessions multi-utilisateurs.
+- Pas d'accrochage (snap) aux objets du PDF, pas de sessions multi-utilisateurs.
 
 ## Raccourcis
 
@@ -331,6 +353,9 @@ js/textsearch.js    recherche de texte et lecture automatique de l'échelle
 js/revision.js      nouvelle révision : report des annotations et zones modifiées
 js/cables.js        câblage : types, tracé, longueurs, hauteurs de montage
 js/space.js         petits projets : nouveau plan quadrillé, locaux, portes, grilles de plafond
+js/image.js         images insérées (import, conversion, réduction, propriétés)
+js/layers.js        calques : visibilité à l'écran, inclusion dans le PDF exporté
+tests/              tests de bout en bout (voir « Tests »)
 atelier.html        Atelier de symboles (css/atelier.css, js/atelier.js)
 dist/               versions autonomes (fichier unique) — régénérer avec : node tools/build-autonome.js
 tools/              script de construction des versions autonomes
@@ -339,3 +364,19 @@ vendor/             pdf.js et pdf-lib (licences incluses) ; pdf.worker.src.js = 
 ```
 
 Le même code de dessin sert à l'écran et à l'export PDF : ce que vous voyez est ce qui est exporté.
+
+## Tests
+
+17 scénarios de bout en bout pilotent un vrai navigateur (Chromium) : ouverture, annotations natives, symboles, Atelier,
+réseaux, révision, câblage, espaces, rotation, images, calques, échelle PDF, grosse feuille (4 500 annotations), plan Bluebeam.
+
+```
+npm i -g playwright && npx playwright install chromium   # une fois ; pip install pypdf pour le test des calques
+node tests/run.js                        # tous les tests (≈ 2 min)
+node tests/run.js --dist                 # même chose sur dist/LumiPlan.html
+node tests/run.js images calques         # seulement certains tests
+node tests/run.js --bluebeam plan.pdf    # + un vrai plan Bluebeam (jamais versionné : document client)
+```
+
+Lancez-les avant chaque livraison d'une version modifiée. Les PDF d'essai de `tests/fixtures` sont synthétiques
+(régénérables avec `tests/tools/`).

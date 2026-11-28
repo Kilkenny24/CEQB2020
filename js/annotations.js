@@ -67,6 +67,16 @@
     R.fillStroke();
   }
 
+  // Remplissage et contour, avec opacité de remplissage propre (style.fillOpacity, cf. Bluebeam /FillOpacity)
+  function paintShape(R, s, fill, stroke, path) {
+    const fo = s.fillOpacity;
+    if (fill && fo != null && fo < 1) {
+      const base = s.opacity != null ? s.opacity : 1;
+      R.save(); R.setAlpha(base * fo); R.beginPath(); path(); R.paint(fill, false); R.restore();
+      if (stroke) { R.beginPath(); path(); R.paint(null, true); }
+    } else { R.beginPath(); path(); R.paint(fill, stroke); }
+  }
+
   function norm(p, q) {
     return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.abs(q[0] - p[0]), Math.abs(q[1] - p[1])];
   }
@@ -224,7 +234,7 @@
       case 'rect':
       case 'highlight': {
         const [x, y, w, h] = norm(pts[0], pts[1]);
-        R.beginPath(); R.rectPath(x, y, w, h); R.paint(fill, stroke);
+        paintShape(R, s, fill, stroke, () => R.rectPath(x, y, w, h));
         break;
       }
       case 'image': {
@@ -249,12 +259,12 @@
       }
       case 'ellipse': {
         const [x, y, w, h] = norm(pts[0], pts[1]);
-        R.beginPath(); R.ellipsePath(x + w / 2, y + h / 2, w / 2, h / 2); R.paint(fill, stroke);
+        paintShape(R, s, fill, stroke, () => R.ellipsePath(x + w / 2, y + h / 2, w / 2, h / 2));
         break;
       }
       case 'cloud': {
         const [x, y, w, h] = norm(pts[0], pts[1]);
-        R.beginPath(); cloudPath(R, x, y, w, h, s.arc || 14); R.paint(fill, stroke);
+        paintShape(R, s, fill, stroke, () => cloudPath(R, x, y, w, h, s.arc || 14));
         break;
       }
       case 'ink':
@@ -298,9 +308,7 @@
       }
       case 'polygon':
       case 'area': {
-        R.beginPath();
-        if (s.cloud && a.type === 'polygon') cloudPoly(R, pts, s.arc || 14); else R.polyPath(pts, true);
-        R.paint(fill, stroke);
+        paintShape(R, s, fill, stroke, () => { if (s.cloud && a.type === 'polygon') cloudPoly(R, pts, s.arc || 14); else R.polyPath(pts, true); });
         if (a.type === 'area' && pts.length > 2) {
           const sc = env && env.scaleFor(a.page);
           const A = LP.polyArea(pts);
@@ -320,7 +328,7 @@
           arrowHead(R, an[0], an[1], pts[0][0], pts[0][1], Math.max(lw, 0.6), color);
         }
         R.setDash(dashFor(s));
-        R.beginPath(); R.rectPath(x, y, w, h); R.paint(fill, stroke);
+        paintShape(R, s, fill, stroke, () => R.rectPath(x, y, w, h));
         const fs = s.fontSize || 10;
         const pad = fs * 0.35;
         const lines = wrapText(R, a.text || '', Math.max(w - 2 * pad, fs), fs);
