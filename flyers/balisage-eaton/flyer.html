@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<title>Balisage d'obstacles DEL</title>
+<style>
+/* ===== Image de marque EDP — remplacer ces 3 couleurs par celles de la charte ===== */
+:root{
+  --brand:#0b2a4a;      /* couleur principale */
+  --accent:#d6402b;     /* couleur d'accent (rappel du rouge balisage) */
+  --brand-soft:#e8eef5; /* fond pâle */
+  --ink:#1b2430; --muted:#5b6573; --line:#d5dbe3; --paper:#ffffff;
+}
+@page{size:Letter;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#888}
+body{font-family:Inter,"Liberation Sans",Arial,sans-serif;color:var(--ink);font-size:8.6pt;line-height:1.38;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:8.5in;height:11in;background:var(--paper);margin:0 auto 12px;position:relative;overflow:hidden;padding:.5in .5in .7in;page-break-after:always;display:flex;flex-direction:column}
+@media print{html,body{background:#fff}.page{margin:0}}
+h1,h2,h3,h4{font-family:"Inter Display",Inter,sans-serif;color:var(--brand);line-height:1.12}
+h2{font-size:19pt;font-weight:800;letter-spacing:-.01em;margin-bottom:4pt}
+h3{font-size:11.5pt;font-weight:700;margin:0 0 4pt}
+h4{font-size:8.6pt;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin:8pt 0 3pt}
+p{margin-bottom:5pt}
+ul{list-style:none;margin-bottom:4pt}
+li{padding-left:10pt;position:relative;margin-bottom:1.5pt}
+li::before{content:"";position:absolute;left:0;top:.55em;width:4pt;height:4pt;background:var(--accent);border-radius:1px}
+.eyebrow{font-size:8pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:4pt}
+.lead{font-size:10pt;color:var(--muted);max-width:6.2in;margin-bottom:12pt}
+table{width:100%;border-collapse:collapse;font-size:7.8pt;margin-bottom:6pt}
+th{background:var(--brand);color:#fff;text-align:left;font-weight:600;padding:3.5pt 5pt}
+td{padding:3pt 5pt;border-bottom:1px solid var(--line);vertical-align:top}
+tr:nth-child(even) td{background:#f6f8fb}
+td.code,.code{font-family:"JetBrains Mono",monospace;font-size:7.4pt;font-weight:600;color:var(--brand);white-space:nowrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14pt}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10pt}
+.card{border:1px solid var(--line);border-radius:6pt;padding:9pt 10pt;background:#fff}
+.card.soft{background:var(--brand-soft);border-color:transparent}
+.tag{display:inline-block;font-size:6.8pt;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:1.5pt 5pt;border-radius:3pt;background:var(--brand);color:#fff;margin:0 3pt 3pt 0}
+.tag.red{background:var(--accent)} .tag.out{background:transparent;color:var(--brand);border:1px solid var(--brand)}
+.note{font-size:7.2pt;color:var(--muted)}
+.callout{border-left:3pt solid var(--accent);background:#fdf3f1;padding:7pt 9pt;border-radius:0 5pt 5pt 0;font-size:8pt}
+/* ===== En-tête / pied ===== */
+.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--brand);padding-bottom:7pt;margin-bottom:14pt}
+.hdr .sec{font-size:7.5pt;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.logo{height:30pt;display:flex;align-items:center}
+.logo img{height:100%;width:auto}
+.logo .ph{height:100%;min-width:72pt;border:1.5px dashed var(--brand);border-radius:4pt;display:flex;align-items:center;justify-content:center;font-size:7pt;font-weight:700;color:var(--brand);padding:0 8pt;letter-spacing:.08em}
+.ftr{position:absolute;left:.5in;right:.5in;bottom:.32in;display:flex;justify-content:space-between;font-size:6.8pt;color:var(--muted);border-top:1px solid var(--line);padding-top:5pt}
+.ftr b{color:var(--brand)}
+/* ===== Couverture ===== */
+.cover{padding:0}
+.cover .top{background:var(--brand);color:#fff;padding:.5in .5in .4in;position:relative;height:6.15in;overflow:hidden}
+.cover .top .logo{height:40pt}
+.cover .top .logo .ph{border-color:#fff;color:#fff}
+.cover h1{color:#fff;font-size:34pt;font-weight:800;letter-spacing:-.02em;margin-top:.55in;max-width:4.6in}
+.cover .sub{font-size:12pt;color:#c9d6e6;margin-top:10pt;max-width:4.3in}
+.cover .brandline{margin-top:16pt;font-size:8pt;letter-spacing:.14em;text-transform:uppercase;color:#fff;opacity:.85}
+.cover .tower{position:absolute;right:.35in;bottom:0;height:5.6in}
+.cover .body{padding:.32in .5in .7in;flex:1;display:flex;flex-direction:column;gap:14pt}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8pt}
+.stat{border-top:3pt solid var(--accent);padding-top:6pt}
+.stat .n{font-family:"Inter Display",Inter;font-size:17pt;font-weight:800;color:var(--brand);line-height:1}
+.stat .l{font-size:7.5pt;color:var(--muted);margin-top:3pt}
+.prodstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:8pt}
+.prod{background:var(--brand-soft);border-radius:6pt;padding:8pt}
+.prod b{display:block;color:var(--brand);font-size:8.6pt;margin-bottom:2pt}
+.prod span{font-size:7.4pt;color:var(--muted)}
+.prod .pg{font-size:6.8pt;font-weight:700;color:var(--accent);margin-top:4pt;display:block}
+/* ===== Pages produit ===== */
+.prodhead{display:flex;gap:10pt;align-items:flex-start;margin-bottom:6pt}
+.prodhead svg{flex:none}
+.specs{display:grid;grid-template-columns:auto 1fr;gap:1.5pt 8pt;font-size:7.8pt;margin-bottom:5pt}
+.specs dt{color:var(--muted)} .specs dd{font-weight:600}
+.split{display:grid;grid-template-columns:1.05fr 1fr;gap:14pt;flex:1}
+.decoder{display:flex;gap:3pt;flex-wrap:wrap;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:9.5pt;margin:4pt 0 6pt}
+.decoder span{background:var(--brand);color:#fff;padding:3pt 5pt;border-radius:3pt;position:relative}
+.decoder span:nth-child(even){background:var(--accent)}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:2pt 7pt;font-size:7.5pt}
+.legend b{font-family:"JetBrains Mono",monospace;color:var(--brand)}
+.contact{background:var(--brand);color:#fff;border-radius:7pt;padding:10pt 14pt;margin-bottom:4pt;display:grid;grid-template-columns:1fr auto;gap:12pt;align-items:center;margin-top:auto}
+.contact h3{color:#fff;font-size:12pt}
+.contact p{color:#c9d6e6;margin:0;font-size:8pt}
+.contact .fields{font-size:8pt;line-height:1.7}
+.contact .fields i{font-style:normal;color:#9fb3cc;display:inline-block;width:42pt}
+.contact .logo .ph{border-color:#fff;color:#fff}
+</style>
+</head>
+<body>
+
+<!-- ======================= PAGE 1 — COUVERTURE ======================= -->
+<section class="page cover">
+  <div class="top">
+    <div class="logo"><img src="logo-edp.png" alt="EDP" onerror="this.outerHTML='<div class=ph>LOGO EDP</div>'"></div>
+    <h1>Balisage lumineux d'obstacles à DEL</h1>
+    <p class="sub">Feux de basse et moyenne intensité, contrôleurs et accessoires pour structures industrielles et zones dangereuses Classe&nbsp;I, Division&nbsp;2.</p>
+    <p class="brandline">Gamme Eaton · Crouse-Hinds series — fiche technique pour ingénieurs</p>
+
+    <!-- Illustration : tour balisée (A2) -->
+    <svg class="tower" viewBox="0 0 220 560" aria-hidden="true">
+      <defs>
+        <radialGradient id="gr" r=".5"><stop offset="0" stop-color="#ff5a43" stop-opacity=".9"/><stop offset="1" stop-color="#ff5a43" stop-opacity="0"/></radialGradient>
+        <radialGradient id="gw" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      </defs>
+      <g stroke="#7f97b4" stroke-width="2" fill="none">
+        <path d="M110 40 L60 560 M110 40 L160 560"/>
+        <path d="M104 100 L116 100 M98 160 L122 160 M92 220 L128 220 M86 280 L134 280 M80 340 L140 340 M74 400 L146 400 M68 460 L152 460 M63 520 L157 520"/>
+        <path d="M104 100 L122 160 L92 220 L134 280 L80 340 L146 400 L68 460 L157 520" opacity=".6"/>
+        <path d="M116 100 L98 160 L128 220 L86 280 L140 340 L74 400 L152 460 L63 520" opacity=".6"/>
+      </g>
+      <circle cx="110" cy="34" r="46" fill="url(#gr)"/><circle cx="110" cy="34" r="9" fill="#ff5a43"/>
+      <circle cx="110" cy="34" r="70" fill="url(#gw)" opacity=".35"/>
+      <g fill="#ff5a43"><circle cx="80" cy="280" r="5"/><circle cx="140" cy="280" r="5"/></g>
+      <circle cx="80" cy="280" r="22" fill="url(#gr)"/><circle cx="140" cy="280" r="22" fill="url(#gr)"/>
+      <g font-family="Inter" font-size="10" fill="#c9d6e6" font-weight="600">
+        <text x="128" y="62">L-864 / L-865</text>
+        <text x="156" y="284">L-810</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="body">
+    <div class="stats">
+      <div class="stat"><div class="n">70–90 k h</div><div class="l">Durée de vie nominale des DEL à 55&nbsp;°C</div></div>
+      <div class="stat"><div class="n">−40 / +55 °C</div><div class="l">Plage de température ambiante d'exploitation</div></div>
+      <div class="stat"><div class="n">CID2</div><div class="l">Classe I, Div. 2 — versions homologuées cETLus</div></div>
+      <div class="stat"><div class="n">FAA · ICAO · TC</div><div class="l">Conformité FAA et OACI, approbation Transport Canada</div></div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <h3>Pourquoi cette gamme</h3>
+        <ul>
+          <li><b>Un seul contrôleur par système</b> : la balise ECHDB intègre son contrôleur et se raccorde en guirlande (4 balises standard, 5 en caténaire).</li>
+          <li><b>Surveillance native</b> : défauts rouge / blanc / IR / photocellule par contact sec, ou RS-485 multipoint (jusqu'à 16 feux adressables).</li>
+          <li><b>Infrarouge intégré</b> pour la visibilité aux lunettes de vision nocturne (ANVIS / NVG).</li>
+          <li><b>Construit pour l'industrie lourde</b> : aluminium sans cuivre, IP66 / NEMA&nbsp;4X, vents &gt; 240&nbsp;km/h, brouillard salin, protection contre les surtensions.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Applications typiques</h3>
+        <ul>
+          <li>Cheminées, torchères et structures de procédés pétrochimiques</li>
+          <li>Tours de télécommunication et de radiodiffusion</li>
+          <li>Éoliennes et parcs éoliens</li>
+          <li>Châteaux d'eau, silos, bâtiments de grande hauteur</li>
+          <li>Lignes et caténaires (applications L-885 / L-866)</li>
+          <li>Installations chimiques et pharmaceutiques classées</li>
+        </ul>
+      </div>
+    </div>
+
+    <div>
+      <h4>La gamme en un coup d'œil</h4>
+      <div class="prodstrip">
+        <div class="prod"><b>L-810 DEL rouge + IR</b><span>Feu latéral basse intensité, simple ou double, CA ou CC</span><span class="pg">Page 3</span></div>
+        <div class="prod"><b>ECHDB / ECHDB-HZ</b><span>Balise moyenne intensité rouge, blanche ou double, contrôleur intégré</span><span class="pg">Page 3</span></div>
+        <div class="prod"><b>Contrôleurs OLC</b><span>Coffrets N4, S4, X4 (CID2) avec surveillance et clignoteurs</span><span class="pg">Page 4</span></div>
+        <div class="prod"><b>Photocontrôles &amp; ALTR</b><span>Commutation crépuscule/aube FAA, relais de transfert alterné</span><span class="pg">Page 4</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="ftr"><span><b>EDP</b> · Balisage d'obstacles DEL</span><span>1 / 4</span></div>
+</section>
+
+<!-- ======================= PAGE 2 — RÉGLEMENTATION & SÉLECTION ======================= -->
+<section class="page">
+  <div class="hdr"><div class="logo"><img src="logo-edp.png" alt="EDP" onerror="this.outerHTML='<div class=ph>LOGO EDP</div>'"></div><div class="sec">Réglementation &amp; sélection</div></div>
+  <p class="eyebrow">Normes FAA et OACI en bref</p>
+  <h2>Choisir la bonne configuration</h2>
+  <p class="lead">La hauteur n'est qu'un des facteurs : proximité d'un aéroport, relief, conditions météo et structures voisines modifient les exigences. Les tableaux ci-dessous donnent une orientation de départ — chaque projet doit être validé.</p>
+
+  <div class="grid2">
+    <div>
+      <h4>Classification des équipements FAA</h4>
+      <table>
+        <tr><th>Type</th><th>Description</th><th>Éclats/min</th></tr>
+        <tr><td class="code">L-810</td><td>Basse intensité rouge, fixe ou clignotant</td><td>30</td></tr>
+        <tr><td class="code">L-864</td><td>Moyenne intensité rouge, clignotant</td><td>20–40</td></tr>
+        <tr><td class="code">L-865</td><td>Moyenne intensité blanc, clignotant</td><td>40</td></tr>
+        <tr><td class="code">L-864/865</td><td>Double : rouge la nuit, blanc le jour</td><td>30 / 40</td></tr>
+        <tr><td class="code">L-885</td><td>Caténaire rouge</td><td>60</td></tr>
+        <tr><td class="code">L-866</td><td>Caténaire moyenne intensité blanc</td><td>60</td></tr>
+        <tr><td class="code">L-856</td><td>Haute intensité blanc</td><td>40</td></tr>
+        <tr><td class="code">L-857</td><td>Haute intensité blanc, caténaire</td><td>60</td></tr>
+      </table>
+      <p class="note">La gamme présentée couvre la basse et la moyenne intensité (L-810, L-864, L-865, L-885, L-866). Les feux haute intensité L-856/857 n'en font pas partie.</p>
+
+      <h4>Configurations de système FAA</h4>
+      <table>
+        <tr><th>Type</th><th>Système</th></tr>
+        <tr><td class="code">A</td><td>Balisage rouge</td></tr>
+        <tr><td class="code">D</td><td>Moyenne intensité blanc</td></tr>
+        <tr><td class="code">E</td><td>Double : rouge + moyenne intensité blanc</td></tr>
+        <tr><td class="code">B · C · F</td><td>Haute intensité blanc (hors gamme)</td></tr>
+      </table>
+    </div>
+
+    <div>
+      <h4>Niveaux de feux selon la hauteur (système rouge, type A)</h4>
+      <svg viewBox="0 0 330 200" width="100%" aria-label="Positions des feux selon la hauteur de structure">
+        <g font-family="Inter" font-size="7.5" fill="#5b6573">
+          <line x1="20" y1="180" x2="320" y2="180" stroke="#d5dbe3"/>
+          <!-- A0 -->
+          <g transform="translate(55,0)"><rect x="-3" y="155" width="6" height="25" fill="#9aa8b8"/><circle cy="155" r="4" fill="#d6402b"/><text y="194" text-anchor="middle" font-weight="700" fill="#0b2a4a">A0</text></g>
+          <!-- A1 46 m -->
+          <g transform="translate(135,0)"><rect x="-3" y="130" width="6" height="50" fill="#9aa8b8"/><circle cy="130" r="5" fill="#d6402b" stroke="#fff"/><circle cy="155" r="3.5" fill="#d6402b"/><text y="194" text-anchor="middle" font-weight="700" fill="#0b2a4a">A1 · 46 m</text></g>
+          <!-- A2 107 m -->
+          <g transform="translate(215,0)"><rect x="-3" y="85" width="6" height="95" fill="#9aa8b8"/><circle cy="85" r="5" fill="#d6402b" stroke="#fff"/><circle cy="108.75" r="3.5" fill="#d6402b"/><circle cy="132.5" r="5" fill="#d6402b" stroke="#fff"/><circle cy="156.25" r="3.5" fill="#d6402b"/><text y="194" text-anchor="middle" font-weight="700" fill="#0b2a4a">A2 · 107 m</text></g>
+          <!-- A3 213 m -->
+          <g transform="translate(295,0)"><rect x="-3" y="40" width="6" height="140" fill="#9aa8b8"/><circle cy="40" r="5" fill="#d6402b" stroke="#fff"/><circle cy="63.3" r="3.5" fill="#d6402b"/><circle cy="86.7" r="5" fill="#d6402b" stroke="#fff"/><circle cy="110" r="3.5" fill="#d6402b"/><circle cy="133.3" r="5" fill="#d6402b" stroke="#fff"/><circle cy="156.7" r="3.5" fill="#d6402b"/><text y="194" text-anchor="middle" font-weight="700" fill="#0b2a4a">A3 · 213 m</text></g>
+        </g>
+      </svg>
+      <p class="note" style="margin-bottom:6pt"><b style="color:#d6402b">●</b> gros point = balise L-864 &nbsp; <b style="color:#d6402b">•</b> petit point = feu latéral L-810 (feux doubles avec transfert recommandés). Ex. A1 : une balise L-864 au sommet et des L-810 à mi-hauteur. Le niveau le plus bas doit dépasser les structures adjacentes. Au-delà de 213 m : nous consulter.</p>
+
+      <h4>Nombre minimal de feux par niveau</h4>
+      <table>
+        <tr><th>Diamètre de la structure</th><th>Feux / niveau</th></tr>
+        <tr><td>≤ 6 m (20 pi)</td><td>3</td></tr>
+        <tr><td>6 à 30 m (21–100 pi)</td><td>4</td></tr>
+        <tr><td>30 à 61 m (100–200 pi)</td><td>6</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h4>Guide de sélection</h4>
+  <table>
+    <tr><th>Milieu</th><th>Fonction</th><th>Produit</th><th>Config. FAA</th><th>Config. OACI</th></tr>
+    <tr><td rowspan="2"><b>Industriel / sévère</b></td><td>Basse intensité rouge + IR</td><td class="code">L-810 · 12004-RTO-CR2x</td><td>A</td><td>B (fixe), E*</td></tr>
+    <tr><td>Moyenne intensité rouge / blanc / double + IR, caténaire</td><td class="code">ECHDB</td><td>A, D**, E</td><td>A**, B, C***</td></tr>
+    <tr><td rowspan="2"><b>Classe I, Div. 2</b></td><td>Basse intensité rouge</td><td class="code">L-810 CID2 · 12004-RTO-xR0x</td><td>A</td><td>B (fixe), E*</td></tr>
+    <tr><td>Moyenne intensité rouge / blanc / double + IR, caténaire</td><td class="code">ECHDB-HZ</td><td>A, D**, E</td><td>A**, B, C***</td></tr>
+    <tr><td><b>Les deux</b></td><td>Contrôle, photocellule, relais de transfert</td><td class="code">OLC · 704xx · 700xx</td><td colspan="2">Conformes FAA et OACI (X4 : CID2)</td></tr>
+  </table>
+  <p class="note">* Le clignotement type E est géré au niveau du système ; un L-810 autonome est type B fixe. &nbsp;** L-865 et L-866 seulement. &nbsp;*** L-864 en mode fixe seulement. Source : AC 70/7460-1M et AC 150/5345-43J.</p>
+
+  <div class="callout" style="margin-top:6pt"><b>Projet au Canada ?</b> Les tableaux FAA/OACI servent d'orientation. Le balisage d'obstacles au Canada relève de la <b>Norme 621 de Transport Canada</b> et l'ouvrage doit être évalué par Transport Canada et NAV CANADA. Validez la configuration finale avec l'autorité avant de figer le devis.</div>
+
+  <div class="ftr"><span><b>EDP</b> · Balisage d'obstacles DEL</span><span>2 / 4</span></div>
+</section>
+
+<!-- ======================= PAGE 3 — LUMINAIRES ======================= -->
+<section class="page">
+  <div class="hdr"><div class="logo"><img src="logo-edp.png" alt="EDP" onerror="this.outerHTML='<div class=ph>LOGO EDP</div>'"></div><div class="sec">Luminaires</div></div>
+  <p class="eyebrow">Basse et moyenne intensité</p>
+  <h2>Feux latéraux L-810 et balises ECHDB</h2>
+  <p class="lead">Deux plateformes, chacune déclinée en version industrielle et en version Classe&nbsp;I, Division&nbsp;2. Mêmes encombrements, même logique de commande.</p>
+
+  <div class="split">
+    <!-- L-810 -->
+    <div>
+      <div class="prodhead">
+        <svg width="46" height="62" viewBox="0 0 46 62"><rect x="17" y="46" width="12" height="14" fill="#9aa8b8"/><rect x="9" y="38" width="28" height="10" rx="2" fill="#0b2a4a"/><path d="M12 38 Q12 8 23 8 Q34 8 34 38Z" fill="#d6402b" opacity=".9"/><path d="M17 30 Q17 16 23 14" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/></svg>
+        <div><h3>L-810 DEL rouge — feu latéral basse intensité</h3>
+          <span class="tag red">FAA L-810</span><span class="tag">Transport Canada</span><span class="tag out">IP66 · NEMA 4X</span><span class="tag out">Garantie 5 ans</span></div>
+      </div>
+      <p>Couverture 360° par tête. Simple ou double, alimentation CA ou CC, fixe ou clignotant via contrôleur. Compartiment de câblage intégré, moyeu fileté 1" et ¾" en dessous.</p>
+
+      <h4>Version industrielle — rouge + IR</h4>
+      <dl class="specs"><dt>Pic IR</dt><dd>860 nm (compatible ANVIS / NVG)</dd><dt>Homologations</dt><dd>FAA L-810, OACI B &amp; E, TC, DGAC Mexique, CE</dd></dl>
+      <table>
+        <tr><th>Modèle</th><th>Description</th><th>W</th><th>Tension</th></tr>
+        <tr><td class="code">12004-RTO-CR27-001</td><td>Simple, CA</td><td>6,0</td><td>120–240 V c.a.</td></tr>
+        <tr><td class="code">12004-RTO-CR28-001</td><td>Simple, CC</td><td>5,2</td><td>24–48 V c.c.</td></tr>
+        <tr><td class="code">12004-RTO-CR27-002</td><td>Double, CA</td><td>12,0</td><td>120–240 V c.a.</td></tr>
+        <tr><td class="code">12004-RTO-CR28-002</td><td>Double, CC</td><td>10,4</td><td>24–48 V c.c.</td></tr>
+        <tr><td class="code">12004-RTO-CR27-004</td><td>Remplacement (retrofit), CA</td><td>6,0</td><td>120–240 V c.a.</td></tr>
+        <tr><td class="code">12004-RTO-CR28-004</td><td>Remplacement (retrofit), CC</td><td>5,2</td><td>24–48 V c.c.</td></tr>
+      </table>
+
+      <h4>Version Classe I, Div. 2</h4>
+      <dl class="specs"><dt>Homologations</dt><dd>cETLus CID2 gr. B, C, D · UL1598, UL844 · CSA C22.2 n<sup>os</sup> 250 et 137</dd></dl>
+      <table>
+        <tr><th>Modèle</th><th>Description</th><th>W</th><th>Tension</th></tr>
+        <tr><td class="code">12004-RTO-2R07-001</td><td>Simple, CA</td><td>6,5</td><td>120–240 V c.a.</td></tr>
+        <tr><td class="code">12004-RTO-ER08-001</td><td>Simple, CC</td><td>3,5</td><td>24–48 V c.c.</td></tr>
+        <tr><td class="code">12004-RTO-2R07-002</td><td>Double, CA</td><td>13,0</td><td>120–240 V c.a.</td></tr>
+        <tr><td class="code">12004-RTO-ER08-002</td><td>Double, CC</td><td>7,0</td><td>24–48 V c.c.</td></tr>
+      </table>
+      <p class="note">Facteur de puissance 0,90 · DHT ≤ 20 % (CID2) · Simple 0,91 kg, double 2,09 kg · Hauteur : simple 249 mm, double 375 mm. Boîtier en aluminium coulé sans cuivre, lentille polycarbonate traitée UV, joint silicone.</p>
+    </div>
+
+    <!-- ECHDB -->
+    <div>
+      <div class="prodhead">
+        <svg width="46" height="62" viewBox="0 0 46 62"><rect x="5" y="48" width="36" height="10" rx="2" fill="#0b2a4a"/><rect x="9" y="22" width="28" height="26" rx="3" fill="#e8eef5" stroke="#0b2a4a" stroke-width="2"/><rect x="11" y="28" width="24" height="6" fill="#d6402b"/><rect x="11" y="36" width="24" height="6" fill="#fff" stroke="#9aa8b8"/><rect x="12" y="14" width="22" height="8" rx="3" fill="#0b2a4a"/></svg>
+        <div><h3>ECHDB — balise moyenne intensité rouge / blanc + IR</h3>
+          <span class="tag red">L-864 · L-865 · L-885 · L-866</span><span class="tag">OACI A, B, C</span><span class="tag out">IP66 · NEMA 4X</span></div>
+      </div>
+      <p>Rouge, blanc et IR dans un seul appareil, optique de précision limitant la lumière parasite au sol. <b>Contrôleur intégré</b> : un seul contrôleur par système, balises raccordées en guirlande (alimentation + communication).</p>
+
+      <div class="card soft" style="margin-bottom:6pt">
+        <dl class="specs" style="margin:0">
+          <dt>Intensité nominale</dt><dd>Jour (blanc) 20 000 cd · Nuit (rouge) 2 000 cd</dd>
+          <dt>Cadence</dt><dd>Blanc 40 éclats/min · Rouge 30 éclats/min</dd>
+          <dt>Alimentation</dt><dd>90–305 V c.a., 77 W (homologué FAA et cETLus à 120 V)</dd>
+          <dt>Facteur de puissance</dt><dd>0,6 à 0,85 selon le mode</dd>
+          <dt>IR</dt><dd>850 nm</dd>
+          <dt>Surtension</dt><dd>6 kV</dd>
+          <dt>Guirlande max.</dt><dd>4 balises (standard) · 5 balises (caténaire)</dd>
+          <dt>Surveillance</dt><dd>Contact relais (défauts rouge, blanc, IR, photocellule, GPS) ou RS-485, 16 feux par lien</dd>
+          <dt>Construction</dt><dd>Alu marin sans cuivre, peint poudre · verre borosilicate 5 mm · quincaillerie inox · cadenassable</dd>
+          <dt>Encombrement</dt><dd>378 × 378 × 302 mm · 17 kg · gabarit 337 mm (13,25")</dd>
+        </dl>
+      </div>
+
+      <h4>Codification</h4>
+      <div class="decoder"><span>ECHDB</span><span>-D</span><span>-P</span><span>-HZ</span></div>
+      <div class="legend">
+        <b>R / W / D</b><span>Rouge L-864 · Blanc L-865 · Double L-864/865</span>
+        <b>CR / CW / CD</b><span>Caténaire rouge L-885 · blanc L-866 · double L-885/866</span>
+        <b>-P</b><span>Photocellule intégrée (optionnelle ; CD offert seulement en -P)</span>
+        <b>-HZ</b><span>Classe I, Div. 2, gr. A, B, C, D — cETLus, UL1598/844/50E, CSA C22.2 n<sup>os</sup> 250 et 137</span>
+      </div>
+      <p class="note" style="margin-top:5pt">Ex. : <span class="code">ECHDB-CD-P-HZ</span> = caténaire double rouge/blanc, photocellule intégrée, zone CID2. Suffixe additionnel possible pour les paramètres propres au système.</p>
+    </div>
+  </div>
+  <div class="ftr"><span><b>EDP</b> · Balisage d'obstacles DEL</span><span>3 / 4</span></div>
+</section>
+
+<!-- ======================= PAGE 4 — CONTRÔLE & ACCESSOIRES ======================= -->
+<section class="page">
+  <div class="hdr"><div class="logo"><img src="logo-edp.png" alt="EDP" onerror="this.outerHTML='<div class=ph>LOGO EDP</div>'"></div><div class="sec">Contrôle &amp; accessoires</div></div>
+  <p class="eyebrow">Système complet</p>
+  <h2>Contrôleurs OLC, photocontrôles et relais</h2>
+  <p class="lead">Coffrets avec surveillance de défaillance et clignoteurs encapsulés, testés comme système complet selon les exigences FAA et OACI.</p>
+
+  <div class="split">
+    <div>
+      <h3>Contrôleurs OLC</h3>
+      <ul>
+        <li>Sélecteur interne de dérogation de photocontrôle ; voyants et dérogation sur la porte en option</li>
+        <li>Modules d'alarme et clignoteurs à semi-conducteurs encapsulés (vibrations, conditions sévères)</li>
+        <li>Interface RS-485 standard pour diagnostics avancés et commande des balises</li>
+        <li>120 / 240 V c.a. ±10 % ou 24 / 48 V c.c. · −40 à +55 °C · montage mural (sur pied sur demande)</li>
+      </ul>
+      <h4>Types de coffret</h4>
+      <table>
+        <tr><th>Code</th><th>Coffret</th><th>Homologation</th></tr>
+        <tr><td class="code">N4</td><td>Acier en tôle, peint gris</td><td>NEMA 4</td></tr>
+        <tr><td class="code">S4</td><td>Inox 304 ou 316, fini naturel</td><td>NEMA 4X, IP66</td></tr>
+        <tr><td class="code">X4</td><td>Aluminium coulé, fini naturel</td><td>CID2 gr. B, C, D, IP66</td></tr>
+        <tr><td class="code">X4E</td><td>Aluminium coulé, époxy gris</td><td>CID2 gr. B, C, D</td></tr>
+      </table>
+
+      <h4>Codification — exemple</h4>
+      <div class="decoder"><span>OLC</span><span>-RHZ</span><span>-4DB</span><span>-12S</span><span>-6D</span><span>-IMGY</span><span>-X4E</span></div>
+      <div class="legend">
+        <b>RHZ</b><span>Tension et type : R, W, D (rouge, blanc, double), CR/CW/CD (caténaire) ; suffixe HZ = CID2</span>
+        <b>4DB</b><span>Nombre de balises (1 à 4) : RB rouges, WB blanches, DB doubles</span>
+        <b>12S</b><span>Nombre de feux latéraux L-810 simples</span>
+        <b>6D</b><span>L-810 doubles : D fixe · DF clignotant · DAL / DFAL avec relais alterné</span>
+        <b>IMGY</b><span>Options : interrupteur interne, modem de surveillance, synchro GPS, dérogation sur porte</span>
+        <b>X4E</b><span>Type de coffret</span>
+      </div>
+      <p class="note" style="margin-top:5pt">La FAA exige le clignotement des feux basse intensité sur les tours. En 240 V c.a., un transformateur abaisseur externe est utilisé pour les balises.</p>
+    </div>
+
+    <div>
+      <h3>Photocontrôles FAA</h3>
+      <p>Allumage au crépuscule, extinction à l'aube aux seuils FAA. Mode test : délai de commutation de 5 s pendant 10 min après mise sous tension, puis 30 s en exploitation.</p>
+      <table>
+        <tr><th>Système</th><th>ON / OFF</th><th>CA</th><th>CC</th></tr>
+        <tr><td>Blanc ou double</td><td>22 / 54 lx<br><span class="note">2 / 5 pc</span></td><td class="code">70438</td><td class="code">70440</td></tr>
+        <tr><td>Rouge</td><td>377 / 646 lx<br><span class="note">35 / 60 pc</span></td><td class="code">70439</td><td class="code">70441</td></tr>
+        <tr><td>Rouge + clignoteur 30 éclats/min</td><td>377 / 646 lx</td><td class="code">70566</td><td class="code">70565</td></tr>
+      </table>
+      <p class="note">Boîtier alu coulé, couvercle laiton · moyeux ¾" NPT · relais 10 A / 250 V + sortie statique 1,5 A · −40 à +60 °C · FAA AC 150/5345-43J, OACI Annexe 14, NEMA 4X.</p>
+
+      <h3 style="margin-top:10pt">Relais de transfert (ALTR)</h3>
+      <p>Pour L-810 doubles difficiles d'accès. Bascule sur le feu de secours en cas de défaillance et fournit une sortie d'alarme à distance. La version alternée permute les rôles à chaque cycle de photocellule : <b>usure égale, intervalle d'entretien environ doublé</b>.</p>
+      <table>
+        <tr><th>Modèle</th><th>Fonction</th><th>Tension</th></tr>
+        <tr><td class="code">70026-RTO</td><td>Transfert, rôles fixes</td><td>120 V c.a.</td></tr>
+        <tr><td class="code">70226-RTO</td><td>Transfert, rôles fixes</td><td>240 V c.a.</td></tr>
+        <tr><td class="code">70029-RTO</td><td>Transfert alterné</td><td>120 V c.a.</td></tr>
+        <tr><td class="code">70229-RTO</td><td>Transfert alterné</td><td>240 V c.a.</td></tr>
+      </table>
+      <p class="note">NEMA 4, montage extérieur à la base du luminaire ou au pied de la structure.</p>
+
+      <p class="note" style="margin-top:4pt"><b>Conception sur mesure</b> pour les structures hors tableau : manuel d'installation, guide de dépannage et plans format D fournis.</p>
+    </div>
+  </div>
+
+  <div class="contact">
+    <div>
+      <h3>Besoin d'aide pour configurer un système ?</h3>
+      <p>Envoyez-nous la hauteur, le diamètre, la classification de zone et l'alimentation disponible : nous préparons la configuration et la nomenclature.</p>
+      <div class="fields" style="margin-top:5pt;display:grid;grid-template-columns:1fr 1fr;column-gap:12pt">
+        <span><i>Contact</i> [Nom du représentant]</span><span><i>Courriel</i> [courriel@edp.ca]</span>
+        <span><i>Tél.</i> [000 000-0000]</span><span><i>Web</i> [www.edp.ca]</span>
+      </div>
+    </div>
+    <div class="logo" style="height:46pt"><img src="logo-edp.png" alt="EDP" onerror="this.outerHTML='<div class=ph>LOGO EDP</div>'"></div>
+  </div>
+  <div class="ftr"><span><b>EDP</b> · Données : documentation Eaton Crouse-Hinds series. Sujet à changement — valider avec la fiche fabricant.</span><span>4 / 4</span></div>
+</section>
+
+</body>
+</html>
