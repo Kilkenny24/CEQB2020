@@ -382,3 +382,41 @@ dialog h2 { margin: 0 0 14px; font-size: 17px; font-weight: 650; }
   #main { grid-template-columns: 250px 1fr 250px; }
   .tb-author span, #docPage { display: none; }
 }
+
+/* ---------------- Mode tablette ---------------- */
+#tabletPalette { display: none; }
+body.tablet #tabletPalette {
+  display: flex; gap: 6px; position: absolute; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  z-index: 20; padding: 6px; border-radius: 14px; background: rgba(28, 34, 43, .92); box-shadow: 0 6px 24px rgba(0, 0, 0, .35);
+  max-width: calc(100% - 24px); overflow-x: auto; touch-action: pan-x; -webkit-user-select: none; user-select: none;
+}
+#tabletPalette .tp-group { display: flex; gap: 2px; padding: 0 4px; border-left: 1px solid rgba(255, 255, 255, .14); }
+#tabletPalette .tp-group:first-child { border-left: 0; }
+#tabletPalette button {
+  width: 44px; height: 44px; min-width: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #dfe5ee;
+  display: flex; align-items: center; justify-content: center;
+}
+#tabletPalette button svg { width: 24px; height: 24px; }
+#tabletPalette button.on { background: #2563eb; color: #fff; }
+#tabletPalette .tp-col span { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .7); }
+#tabletPalette .tp-col.on { background: rgba(255, 255, 255, .16); }
+#tabletPalette .tp-w span { border-radius: 50%; }
+#tabletPalette .tp-w.on { background: rgba(255, 255, 255, .16); }
+body.tablet #viewer, body.tablet #overlayCanvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body.tablet { overscroll-behavior: none; }
+body.tablet #ribbon { overflow-x: auto; touch-action: pan-x; }
+body.tablet:not(.tablet-panels) #left, body.tablet:not(.tablet-panels) #right { display: none; }
+body.tablet:not(.tablet-panels) #main { grid-template-columns: minmax(0, 1fr); }
+body.tablet .tabs button { min-height: 46px; }
+body.tablet #status button, body.tablet #status select { min-height: 32px; }
+#btnTablet.active { color: #fff; background: #2563eb; }
+/* Tablette en portrait / écrans étroits : rien ne doit sortir de l'écran */
+@media (max-width: 1100px) {
+  body.tablet #titlebar { grid-template-columns: auto minmax(0, 1fr) minmax(120px, 220px) auto; gap: 8px; }
+  body.tablet .tb-brand .name, body.tablet .tb-author span, body.tablet #docPage { display: none; }
+  body.tablet .tb-author input { width: 92px; }
+  body.tablet #saveState { font-size: 0; }
+  body.tablet #status { overflow-x: auto; overflow-y: hidden; touch-action: pan-x; white-space: nowrap; }
+  body.tablet #status > * { flex-shrink: 0; }
+  body.tablet #statusTool, body.tablet #statusPos { display: none; }
+}

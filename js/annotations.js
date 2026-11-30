@@ -268,6 +268,15 @@
         break;
       }
       case 'ink':
+        if (a.pr && a.pr.length === pts.length && pts.length > 1 && !(a.breaks && a.breaks.length) && !(s.opacity != null && s.opacity < 1)) {
+          // Trait au crayon : épaisseur selon la pression, segment par segment (bouts ronds)
+          for (let i = 1; i < pts.length; i++) {
+            const pr = (a.pr[i - 1] + a.pr[i]) / 2;
+            R.setLineWidth(Math.max(lw * (0.35 + 1.3 * pr), 0.05));
+            R.beginPath(); R.moveTo(pts[i - 1][0], pts[i - 1][1]); R.lineTo(pts[i][0], pts[i][1]); R.stroke();
+          }
+          break;
+        }
         R.beginPath();
         for (const st of strokes(a)) R.polyPath(st, false);
         R.stroke();

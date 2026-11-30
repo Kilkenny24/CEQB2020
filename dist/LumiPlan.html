@@ -2,7 +2,11 @@
 <html lang="fr-CA">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LumiPlan">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>LumiPlan — Annotation de plans d'éclairage</title>
 <style>
 /* =========================================================================
@@ -390,6 +394,44 @@ dialog h2 { margin: 0 0 14px; font-size: 17px; font-weight: 650; }
   .tb-author span, #docPage { display: none; }
 }
 
+/* ---------------- Mode tablette ---------------- */
+#tabletPalette { display: none; }
+body.tablet #tabletPalette {
+  display: flex; gap: 6px; position: absolute; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  z-index: 20; padding: 6px; border-radius: 14px; background: rgba(28, 34, 43, .92); box-shadow: 0 6px 24px rgba(0, 0, 0, .35);
+  max-width: calc(100% - 24px); overflow-x: auto; touch-action: pan-x; -webkit-user-select: none; user-select: none;
+}
+#tabletPalette .tp-group { display: flex; gap: 2px; padding: 0 4px; border-left: 1px solid rgba(255, 255, 255, .14); }
+#tabletPalette .tp-group:first-child { border-left: 0; }
+#tabletPalette button {
+  width: 44px; height: 44px; min-width: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #dfe5ee;
+  display: flex; align-items: center; justify-content: center;
+}
+#tabletPalette button svg { width: 24px; height: 24px; }
+#tabletPalette button.on { background: #2563eb; color: #fff; }
+#tabletPalette .tp-col span { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .7); }
+#tabletPalette .tp-col.on { background: rgba(255, 255, 255, .16); }
+#tabletPalette .tp-w span { border-radius: 50%; }
+#tabletPalette .tp-w.on { background: rgba(255, 255, 255, .16); }
+body.tablet #viewer, body.tablet #overlayCanvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body.tablet { overscroll-behavior: none; }
+body.tablet #ribbon { overflow-x: auto; touch-action: pan-x; }
+body.tablet:not(.tablet-panels) #left, body.tablet:not(.tablet-panels) #right { display: none; }
+body.tablet:not(.tablet-panels) #main { grid-template-columns: minmax(0, 1fr); }
+body.tablet .tabs button { min-height: 46px; }
+body.tablet #status button, body.tablet #status select { min-height: 32px; }
+#btnTablet.active { color: #fff; background: #2563eb; }
+/* Tablette en portrait / écrans étroits : rien ne doit sortir de l'écran */
+@media (max-width: 1100px) {
+  body.tablet #titlebar { grid-template-columns: auto minmax(0, 1fr) minmax(120px, 220px) auto; gap: 8px; }
+  body.tablet .tb-brand .name, body.tablet .tb-author span, body.tablet #docPage { display: none; }
+  body.tablet .tb-author input { width: 92px; }
+  body.tablet #saveState { font-size: 0; }
+  body.tablet #status { overflow-x: auto; overflow-y: hidden; touch-action: pan-x; white-space: nowrap; }
+  body.tablet #status > * { flex-shrink: 0; }
+  body.tablet #statusTool, body.tablet #statusPos { display: none; }
+}
+
 </style>
 
 </head>
@@ -571,6 +613,7 @@ dialog h2 { margin: 0 0 14px; font-size: 17px; font-weight: 650; }
       <tr><td>W</td><td>Câble (clic sur une composante, puis la suivante)</td></tr>
       <tr><td>U / D / J</td><td>Local / Porte / Grille de plafond</td></tr>
       <tr><td>Ctrl+Maj+→ / ←</td><td>Pivoter la page de 90°</td></tr>
+      <tr><td>X</td><td>Gomme (efface les traits à main levée)</td></tr>
       <tr><td>Ctrl+V</td><td>Coller une capture d'écran comme image (ou les annotations copiées)</td></tr>
     </table>
     <table>
@@ -723,6 +766,12 @@ window.PDFJS_WORKER_SOURCE = "/**\n * @licstart The following is the entire lice
     door: '<path d="M4 20h6M14 20h6" stroke-width="2.4"/><path d="M10 20V10"/><path d="M10 10a10 10 0 0110 10"/>',
     ceiling: '<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18" opacity=".7"/>',
     magnet: '<path d="M6 4v8a6 6 0 0012 0V4"/><path d="M6 4h4v8a2 2 0 004 0V4h4"/><path d="M6 8h4M14 8h4"/>',
+    tablet: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M11 18.5h2"/>',
+    pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
+    marker: '<path d="M6 18l-2 3h6l-1-2"/><path d="M8.5 17.5L5 14 15 4l5 5z"/>',
+    eraser: '<path d="M8 20h12"/><path d="M5 15l9-9 5 5-9 9H7z"/><path d="M10 11l5 5"/>',
+    panels: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16"/>',
+    hand: '<path d="M8 12V5a1.5 1.5 0 013 0v6M11 10V3.5a1.5 1.5 0 013 0V10M14 10V5a1.5 1.5 0 013 0v8c0 4-2.5 7-6.5 7S5 17 4 14l-1.5-3a1.4 1.4 0 012.4-1.4L8 13"/>',
     layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
     rotl: '<path d="M4 4v6h6"/><path d="M4.5 10A8 8 0 1 1 6 16.5"/>',
     rotr: '<path d="M20 4v6h-6"/><path d="M19.5 10A8 8 0 1 0 18 16.5"/>',
@@ -1692,6 +1741,15 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
         break;
       }
       case 'ink':
+        if (a.pr && a.pr.length === pts.length && pts.length > 1 && !(a.breaks && a.breaks.length) && !(s.opacity != null && s.opacity < 1)) {
+          // Trait au crayon : épaisseur selon la pression, segment par segment (bouts ronds)
+          for (let i = 1; i < pts.length; i++) {
+            const pr = (a.pr[i - 1] + a.pr[i]) / 2;
+            R.setLineWidth(Math.max(lw * (0.35 + 1.3 * pr), 0.05));
+            R.beginPath(); R.moveTo(pts[i - 1][0], pts[i - 1][1]); R.lineTo(pts[i][0], pts[i][1]); R.stroke();
+          }
+          break;
+        }
         R.beginPath();
         for (const st of strokes(a)) R.polyPath(st, false);
         R.stroke();
@@ -3237,6 +3295,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     { id: 'room', key: 'u', label: 'Local', icon: '' },
     { id: 'door', key: 'd', label: 'Porte', icon: '' },
     { id: 'ceiling', key: 'j', label: 'Plafond', icon: '' },
+    { id: 'eraser', key: 'x', label: 'Gomme', icon: '' },
   ];
   const TWO_POINT = new Set(['line', 'arrow', 'rect', 'ellipse', 'cloud', 'highlight', 'text', 'length', 'calibrate']);
   const MULTI_POINT = new Set(['polyline', 'polygon', 'polylength', 'area']);
@@ -3265,9 +3324,9 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
   let workerReady = null;
   function setupPdfWorker() {
     if (workerReady) return workerReady;
-    if (location.protocol === 'file:' && window.PDFJS_WORKER_SOURCE) {
-      // En file://, un Worker ne peut pas charger un fichier : on le démarre
-      // depuis un Blob contenant le code du worker (rendu hors du fil principal).
+    if (window.PDFJS_WORKER_SOURCE) {
+      // Code du worker intégré à la page : démarré depuis un Blob. Indispensable en file:// (un Worker ne peut pas y
+      // charger de fichier) et pour la version autonome servie en https (iPad) : aucun fichier séparé à télécharger.
       try {
         const url = URL.createObjectURL(new Blob([window.PDFJS_WORKER_SOURCE], { type: 'text/javascript' }));
         pdfjsLib.GlobalWorkerOptions.workerPort = new Worker(url);
@@ -3596,7 +3655,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
       }
     }
     // Sélection
-    const hr = 4 / S.zoom;
+    const hr = (tabletMode() ? 8 : 4) / S.zoom;
     octx.lineWidth = 1 / S.zoom;
     for (const a of list) {
       if (!S.sel.has(a.id)) continue;
@@ -3757,7 +3816,8 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     const r = over.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
   }
-  function tol() { return 5 / S.zoom; }
+  const tabletMode = () => document.body.classList.contains('tablet');
+  function tol() { return (tabletMode() ? 11 : 5) / S.zoom; }
 
   function constrain(p0, p, type) {
     if (['rect', 'ellipse', 'cloud', 'highlight', 'text'].includes(type)) {
@@ -3782,7 +3842,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     if (S.sel.size !== 1) return null;
     const a = S.annots.find((q) => S.sel.has(q.id));
     if (!a || a.page !== S.pageNum || ['symbol', 'ink', 'note', 'markup', 'cable', 'schedule', 'door'].includes(a.type)) return null;
-    const r = 6 / S.zoom;
+    const r = (tabletMode() ? 16 : 6) / S.zoom;
     if (a.type === 'image') {
       const c = imgCorners(a);
       for (let i = 0; i < 4; i++) if (Math.abs(c[i][0] - x) <= r && Math.abs(c[i][1] - y) <= r) return { a, i, img: c[(i + 2) % 4] };
@@ -3798,7 +3858,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     if (editing) commitText();
     const [sx, sy] = evPos(e);
     const p = toPage(sx, sy);
-    over.setPointerCapture(e.pointerId);
+    try { over.setPointerCapture(e.pointerId); } catch (err) { /* pointeur synthétique ou déjà relâché */ }
 
     if (e.button === 1 || (e.button === 0 && (spaceDown || S.tool === 'pan'))) {
       drag = { kind: 'pan', sx, sy, pan: { ...S.pan } };
@@ -3859,6 +3919,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     }
     if (tool === 'ink') {
       drawing = newAnnot('ink', [p]);
+      if (e.pointerType === 'pen') drawing.pr = [penPressure(e)];
       drag = { kind: 'ink' };
       return;
     }
@@ -3947,8 +4008,18 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
         drawing.pts[2] = [p[0] + 140, p[1] + 36];
         drawOverlay(); break;
       case 'ink': {
-        const last = drawing.pts[drawing.pts.length - 1];
-        if (Math.hypot(last[0] - p[0], last[1] - p[1]) * S.zoom > 1.5) { drawing.pts.push(p); drawOverlay(); }
+        // Événements regroupés (crayon à 120-240 Hz) : trait plus fidèle
+        const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+        const list = evs.length ? evs : [e];
+        for (const ce of list) {
+          const q = ce === e ? p : toPage(...evPos(ce));
+          const last = drawing.pts[drawing.pts.length - 1];
+          if (Math.hypot(last[0] - q[0], last[1] - q[1]) * S.zoom > 1.5) {
+            drawing.pts.push(q);
+            if (drawing.pr) drawing.pr.push(penPressure(ce));
+          }
+        }
+        drawOverlay();
         break;
       }
     }
@@ -4072,6 +4143,10 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
     if (cancel || a.pts.length < min) { drawing = null; drawOverlay(); return; }
     commitDrawing(a);
   }
+
+  // Pression du crayon (0…1) ; certains stylets renvoient 0 au contact : valeur moyenne
+  function penPressure(e) { return e.pressure > 0 ? Math.round(e.pressure * 100) / 100 : 0.5; }
+  function cancelDrawing() { drawing = null; drag = null; drawOverlay(); }
 
   function commitDrawing(a) {
     drawing = null;
@@ -4922,6 +4997,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
       cable: 'Cliquer une composante, puis la suivante (chaînage) ; Échap ou clic droit pour terminer. Type : ruban Câblage',
     };
     $('#statusTool').textContent = `${t ? t.label : ''} — ${hints[id] || 'Glisser pour dessiner (Maj = contraindre)'}`;
+    hooks.toolChange.forEach((f) => f(id));
     updateCursor(hover);
     refreshProps();
     drawOverlay();
@@ -6165,7 +6241,7 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
   }
 
   /* ======================= Interface interne pour les modules ======================= */
-  const hooks = { overlay: [], open: [], page: [], key: [], save: [], load: [], props: [], panels: [], csv: [], tool: {}, propsExtra: [], toolProps: {}, rotate: [], pasteImage: [], propsHead: [], propsBind: [], propsTail: [], hidden: [], noExport: [] };
+  const hooks = { overlay: [], open: [], page: [], key: [], save: [], load: [], props: [], panels: [], csv: [], tool: {}, propsExtra: [], toolProps: {}, rotate: [], pasteImage: [], propsHead: [], propsBind: [], propsTail: [], hidden: [], noExport: [], toolChange: [] };
   // Calques : annotation visible à l'écran / incluse dans le PDF exporté
   const shown = (a) => !hooks.hidden.some((f) => f(a));
   const exportList = () => S.annots.filter((a) => !hooks.noExport.some((f) => f(a)));
@@ -6180,7 +6256,11 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
       updateZoomLabel(); viewChanged();
     },
     addAnnots(list) { pushUndo(); S.annots.push(...list); changed(); refreshPanels(); },
-    topHit: (x, y) => topHit(x, y), cloneGroup, insertLayer, viewport, rotatePages, rotateAnnots, rerender, loadImageEls: () => loadImageEls(), imgCorners, imgAspect,
+    topHit: (x, y) => topHit(x, y), cloneGroup, insertLayer, viewport, rotatePages, rotateAnnots, rerender, cancelDrawing, tabletMode,
+    defaultsFor: (type) => defaults[type] || (defaults[type] = {}),
+    fit: () => { fitPage(); viewChanged(); },
+    setView(zoom, px, py) { S.zoom = Math.max(0.05, Math.min(64, zoom)); S.pan.x = px; S.pan.y = py; updateZoomLabel(); viewChanged(); },
+    selectAt(p) { const a = topHit(...p); S.sel = a ? new Set([a.id]) : new Set(); refreshProps(); highlightList(); drawOverlay(); return a; }, loadImageEls: () => loadImageEls(), imgCorners, imgAspect,
     // Point du repère de page sans aucune rotation (ni /Rotate du PDF, ni rotation LumiPlan) → repère affiché
     baseToView(p) { const b = S.page.getViewport({ scale: 1, rotation: 0 }); return S.vp.convertToViewportPoint(...b.convertToPdfPoint(p[0], p[1])); }, setStatusHint: (t) => { $('#statusTool').textContent = t; },
     newAnnot,
@@ -8496,6 +8576,234 @@ Object.assign(LP, { isControlSym, drawPrims, symImageIds, annotImageIds, arcPath
   hooks.panels.push(render);
 
   LP.layers = { layerOf, autoLayer, isShown, isPrinted, get state() { return L; }, createLayer };
+})();
+
+</script>
+<script>/* js/tablet.js */
+/*
+ * Mode tablette (iPad + Apple Pencil, et autres tablettes à stylet).
+ *  - le crayon dessine / sélectionne (outil courant), avec la pression ;
+ *  - un doigt déplace le plan, deux doigts zooment ; double-tape = page entière ;
+ *  - paume ignorée pendant et juste après l'écriture ;
+ *  - option « Dessiner au doigt » pour une tablette sans crayon (deux doigts restent la navigation) ;
+ *  - palette flottante à gros boutons : crayon, marqueur, gomme, couleurs, épaisseurs, annuler.
+ */
+(function () {
+  'use strict';
+  const LP = window.LP;
+  const app = LP.app;
+  const { S, $, hooks } = app;
+  const viewer = $('#viewer');
+  const body = document.body;
+
+  const KEY = 'lumiplan-tablette';
+  const isIPad = /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const touchDevice = isIPad || (navigator.maxTouchPoints > 1 && window.matchMedia && matchMedia('(pointer: coarse)').matches);
+
+  const PEN_COLORS = ['#d00000', '#1f5fd6', '#138a3a', '#111111'];
+  const MARK_COLORS = ['#ffd400', '#7ee081', '#ff8ad8', '#7cc8ff'];
+  const PEN_W = [0.75, 1.5, 3];
+  const MARK_W = [6, 10, 16];
+  const T = { on: false, finger: false, panels: false, mode: 'pen', pen: { color: PEN_COLORS[0], w: 1 }, mark: { color: MARK_COLORS[0], w: 1 } };
+  try { Object.assign(T, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* préférences illisibles */ }
+  const saveT = () => { try { localStorage.setItem(KEY, JSON.stringify({ on: T.on, finger: T.finger, panels: T.panels, mode: T.mode, pen: T.pen, mark: T.mark })); } catch (e) { /* ignoré */ } };
+
+  /* ---------------- Style de l'encre selon crayon / marqueur ---------------- */
+  function applyInkStyle() {
+    const d = app.defaultsFor('ink');
+    if (T.mode === 'mark') Object.assign(d, { stroke: T.mark.color, width: MARK_W[T.mark.w] || 10, opacity: 0.4, dash: 'solid' });
+    else Object.assign(d, { stroke: T.pen.color, width: PEN_W[T.pen.w] || 1.5, opacity: 1, dash: 'solid' });
+  }
+
+  /* ---------------- Gestes : doigts, crayon, paume ---------------- */
+  const touches = new Map(); // pointerId -> {x, y}
+  let gesture = null;        // {kind:'pan'|'pinch', ...}
+  let penDown = false, penUpAt = 0, lastTap = null;
+  let passId = null;         // doigt transmis à l'outil (option « Dessiner au doigt »)
+  const ignored = new Set(); // contacts écartés (paume)
+
+  const pos = (e) => { const r = viewer.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const stop = (e) => { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); };
+  const view = () => ({ zoom: S.zoom, x: S.pan.x, y: S.pan.y });
+
+  function startGesture() {
+    const pts = [...touches.values()];
+    if (pts.length >= 2) {
+      const [a, b] = pts;
+      gesture = { kind: 'pinch', d0: Math.hypot(b.x - a.x, b.y - a.y) || 1, m0: [(a.x + b.x) / 2, (a.y + b.y) / 2], v0: view(), moved: true };
+    } else if (pts.length === 1) {
+      gesture = { kind: 'pan', p0: [pts[0].x, pts[0].y], v0: view(), t0: Date.now(), moved: false };
+    } else gesture = null;
+  }
+  function moveGesture() {
+    if (!gesture) return;
+    const pts = [...touches.values()];
+    if (gesture.kind === 'pan' && pts.length === 1) {
+      const dx = pts[0].x - gesture.p0[0], dy = pts[0].y - gesture.p0[1];
+      if (!gesture.moved && Math.hypot(dx, dy) < 6) return;
+      gesture.moved = true;
+      app.setView(gesture.v0.zoom, gesture.v0.x + dx, gesture.v0.y + dy);
+    } else if (gesture.kind === 'pinch' && pts.length >= 2) {
+      const [a, b] = pts;
+      const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, m = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+      const v0 = gesture.v0;
+      const z = Math.max(0.05, Math.min(64, v0.zoom * d / gesture.d0)), k = z / v0.zoom;
+      // le point du plan sous le milieu des doigts suit les doigts
+      app.setView(z, m[0] - (gesture.m0[0] - v0.x) * k, m[1] - (gesture.m0[1] - v0.y) * k);
+    }
+  }
+
+  function onDown(e) {
+    if (!T.on || !S.vp) return;
+    if (e.pointerType === 'pen') {
+      penDown = true;
+      // Paume posée avant le crayon : on annule son déplacement et on l'ignore jusqu'à ce qu'elle se lève
+      if (gesture && touches.size) { if (gesture.moved && gesture.kind === 'pan') app.setView(gesture.v0.zoom, gesture.v0.x, gesture.v0.y); for (const id of touches.keys()) ignored.add(id); touches.clear(); gesture = null; }
+      if (passId != null) { app.cancelDrawing(); passId = null; }
+      return; // le crayon va à l'outil courant
+    }
+    if (e.pointerType !== 'touch') return; // souris / trackpad : comportement de bureau
+    if (penDown || Date.now() - penUpAt < 350) { ignored.add(e.pointerId); stop(e); return; }
+    const [x, y] = pos(e);
+    // Dessin au doigt : le premier doigt va à l'outil ; un deuxième doigt l'annule et passe en navigation
+    if (T.finger && touches.size === 0 && passId == null && S.tool !== 'pan') {
+      passId = e.pointerId;
+      touches.set(e.pointerId, { x, y });
+      return; // transmis à l'application
+    }
+    if (passId != null && e.pointerId !== passId) { app.cancelDrawing(); passId = null; }
+    touches.set(e.pointerId, { x, y });
+    try { viewer.setPointerCapture(e.pointerId); } catch (err) { /* ignoré */ }
+    startGesture();
+    stop(e);
+  }
+  function onMove(e) {
+    if (!T.on) return;
+    if (e.pointerType !== 'touch') return;
+    if (ignored.has(e.pointerId)) { stop(e); return; }
+    if (!touches.has(e.pointerId)) return;
+    const [x, y] = pos(e);
+    touches.set(e.pointerId, { x, y });
+    if (e.pointerId === passId) return; // dessin au doigt en cours
+    moveGesture();
+    stop(e);
+  }
+  function onUp(e) {
+    if (!T.on) return;
+    if (e.pointerType === 'pen') { penDown = false; penUpAt = Date.now(); erasing = false; return; }
+    if (e.pointerType !== 'touch') return;
+    if (ignored.delete(e.pointerId)) { stop(e); return; }
+    if (!touches.has(e.pointerId)) return;
+    const [x, y] = pos(e);
+    touches.delete(e.pointerId);
+    if (e.pointerId === passId) { passId = null; erasing = false; return; }
+    const g = gesture;
+    if (g && g.kind === 'pan' && !g.moved && e.type === 'pointerup' && Date.now() - g.t0 < 350) tap(x, y);
+    startGesture(); // un doigt levé pendant un pincement : on continue en déplacement
+    stop(e);
+  }
+  function tap(x, y) {
+    const now = Date.now();
+    if (lastTap && now - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30) { lastTap = null; app.fit(); return; }
+    lastTap = { t: now, x, y };
+    if (S.tool === 'select') app.selectAt(app.toPage(x, y));
+  }
+  // Phase de capture : avant les gestionnaires de la zone de dessin
+  viewer.addEventListener('pointerdown', onDown, true);
+  viewer.addEventListener('pointermove', onMove, true);
+  viewer.addEventListener('pointerup', onUp, true);
+  viewer.addEventListener('pointercancel', onUp, true);
+  // Safari : empêcher le zoom de la page entière par pincement
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((t) => document.addEventListener(t, (e) => { if (T.on) e.preventDefault(); }, { passive: false }));
+
+  /* ---------------- Gomme : efface les traits à main levée touchés ---------------- */
+  let erasing = false, erasedUndo = false;
+  function eraseAt(p) {
+    const tol = 9 / S.zoom;
+    const hit = S.annots.filter((a) => a.page === S.pageNum && a.type === 'ink' && !hooks.hidden.some((f) => f(a)) && LP.hitAnnotation(a, p[0], p[1], tol));
+    if (!hit.length) return;
+    if (!erasedUndo) { app.pushUndo(); erasedUndo = true; }
+    const ids = new Set(hit.map((a) => a.id));
+    S.annots = S.annots.filter((a) => !ids.has(a.id));
+    ids.forEach((id) => S.sel.delete(id));
+    app.changed();
+  }
+  hooks.tool.eraser = {
+    down(p) { erasing = true; erasedUndo = false; eraseAt(p); },
+    move(p, e) { if (erasing && (e.buttons || e.pressure > 0)) eraseAt(p); else if (erasing && !e.buttons) erasing = false; },
+    cancel() { erasing = false; },
+  };
+  window.addEventListener('pointerup', () => { erasing = false; });
+
+  /* ---------------- Palette ---------------- */
+  const pal = document.createElement('div');
+  pal.id = 'tabletPalette';
+  viewer.appendChild(pal);
+  const TOOLS = [
+    ['select', 'select', 'Sélection'], ['pen', 'pen', 'Crayon'], ['mark', 'marker', 'Marqueur'], ['eraser', 'eraser', 'Gomme (traits à main levée)'],
+    ['text', 'text', 'Texte'], ['cloud', 'cloud', 'Nuage'], ['symbol', 'symbol', 'Symbole (luminaire choisi dans la bibliothèque)'],
+  ];
+  function current() {
+    if (S.tool === 'ink') return T.mode === 'mark' ? 'mark' : 'pen';
+    return S.tool;
+  }
+  function renderPalette() {
+    const cur = current();
+    const marker = cur === 'mark';
+    const cols = marker ? MARK_COLORS : PEN_COLORS, st = marker ? T.mark : T.pen;
+    const showStyle = cur === 'pen' || cur === 'mark';
+    pal.innerHTML = `<div class="tp-group">${TOOLS.map(([id, ic, lbl]) => `<button data-t="${id}" class="${cur === id ? 'on' : ''}" title="${lbl}">${LP.icon(ic)}</button>`).join('')}</div>
+      ${showStyle ? `<div class="tp-group">${cols.map((c) => `<button class="tp-col ${st.color === c ? 'on' : ''}" data-c="${c}" title="Couleur"><span style="background:${c}"></span></button>`).join('')}</div>
+      <div class="tp-group">${[0, 1, 2].map((i) => `<button class="tp-w ${st.w === i ? 'on' : ''}" data-w="${i}" title="${['Fin', 'Moyen', 'Épais'][i]}"><span style="width:${4 + i * 5}px;height:${4 + i * 5}px;background:${st.color}"></span></button>`).join('')}</div>` : ''}
+      <div class="tp-group"><button data-a="undo" title="Annuler">${LP.icon('undo')}</button><button data-a="redo" title="Rétablir">${LP.icon('redo')}</button></div>
+      <div class="tp-group"><button data-a="fit" title="Page entière (ou double-tape au doigt)">${LP.icon('fit')}</button>
+        <button data-a="panels" class="${T.panels ? 'on' : ''}" title="Afficher les panneaux (bibliothèque, propriétés)">${LP.icon('panels')}</button>
+        <button data-a="finger" class="${T.finger ? 'on' : ''}" title="${T.finger ? 'Le doigt dessine (deux doigts : déplacer / zoomer)' : 'Le doigt déplace le plan ; touchez pour dessiner au doigt'}">${LP.icon(T.finger ? 'pen' : 'hand')}</button></div>`;
+    pal.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => chooseTool(b.dataset.t));
+    pal.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { st.color = b.dataset.c; applyInkStyle(); saveT(); renderPalette(); });
+    pal.querySelectorAll('[data-w]').forEach((b) => b.onclick = () => { st.w = +b.dataset.w; applyInkStyle(); saveT(); renderPalette(); });
+    pal.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => {
+      const a = b.dataset.a;
+      if (a === 'undo') $('#btnUndo').click();
+      else if (a === 'redo') $('#btnRedo').click();
+      else if (a === 'fit') app.fit();
+      else if (a === 'panels') { T.panels = !T.panels; body.classList.toggle('tablet-panels', T.panels); saveT(); renderPalette(); setTimeout(() => window.dispatchEvent(new Event('resize')), 50); }
+      else if (a === 'finger') { T.finger = !T.finger; saveT(); renderPalette(); app.toast(T.finger ? 'Le doigt dessine ; deux doigts déplacent et zooment' : 'Le doigt déplace le plan, deux doigts zooment ; le crayon dessine', 5000); }
+    });
+  }
+  function chooseTool(id) {
+    if (id === 'pen' || id === 'mark') { T.mode = id; applyInkStyle(); saveT(); app.setTool('ink'); }
+    else app.setTool(id);
+    renderPalette();
+  }
+  hooks.toolChange.push(() => { if (T.on) renderPalette(); });
+
+  /* ---------------- Activation ---------------- */
+  function setMode(on, quiet) {
+    T.on = on;
+    body.classList.toggle('tablet', on);
+    body.classList.toggle('tablet-panels', on && T.panels);
+    btn.classList.toggle('active', on);
+    if (on) { applyInkStyle(); renderPalette(); }
+    saveT();
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
+    if (!quiet) app.toast(on ? 'Mode tablette : le crayon dessine, un doigt déplace, deux doigts zooment, double-tape = page entière' : 'Mode tablette désactivé', 6000);
+  }
+  const btn = document.createElement('button');
+  btn.id = 'btnTablet';
+  btn.className = 'tb-btn';
+  btn.title = 'Mode tablette (iPad, crayon)';
+  btn.innerHTML = LP.icon('tablet');
+  const theme = $('#btnTheme');
+  theme.parentNode.insertBefore(btn, theme);
+  btn.onclick = () => setMode(!T.on);
+
+  // Première ouverture sur iPad / tablette : activé d'office ; ensuite, le dernier choix est conservé
+  let stored = null;
+  try { stored = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* ignoré */ }
+  if (stored ? stored.on : touchDevice) setMode(true, !touchDevice);
+
+  LP.tablet = { state: T, setMode, isIPad, touchDevice };
 })();
 
 </script>

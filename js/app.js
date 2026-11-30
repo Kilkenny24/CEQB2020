@@ -74,6 +74,7 @@
     { id: 'room', key: 'u', label: 'Local', icon: '' },
     { id: 'door', key: 'd', label: 'Porte', icon: '' },
     { id: 'ceiling', key: 'j', label: 'Plafond', icon: '' },
+    { id: 'eraser', key: 'x', label: 'Gomme', icon: '' },
   ];
   const TWO_POINT = new Set(['line', 'arrow', 'rect', 'ellipse', 'cloud', 'highlight', 'text', 'length', 'calibrate']);
   const MULTI_POINT = new Set(['polyline', 'polygon', 'polylength', 'area']);
@@ -102,9 +103,9 @@
   let workerReady = null;
   function setupPdfWorker() {
     if (workerReady) return workerReady;
-    if (location.protocol === 'file:' && window.PDFJS_WORKER_SOURCE) {
-      // En file://, un Worker ne peut pas charger un fichier : on le démarre
-      // depuis un Blob contenant le code du worker (rendu hors du fil principal).
+    if (window.PDFJS_WORKER_SOURCE) {
+      // Code du worker intégré à la page : démarré depuis un Blob. Indispensable en file:// (un Worker ne peut pas y
+      // charger de fichier) et pour la version autonome servie en https (iPad) : aucun fichier séparé à télécharger.
       try {
         const url = URL.createObjectURL(new Blob([window.PDFJS_WORKER_SOURCE], { type: 'text/javascript' }));
         pdfjsLib.GlobalWorkerOptions.workerPort = new Worker(url);
@@ -433,7 +434,7 @@
       }
     }
     // Sélection
-    const hr = 4 / S.zoom;
+    const hr = (tabletMode() ? 8 : 4) / S.zoom;
     octx.lineWidth = 1 / S.zoom;
     for (const a of list) {
       if (!S.sel.has(a.id)) continue;
@@ -594,7 +595,8 @@
     const r = over.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
   }
-  function tol() { return 5 / S.zoom; }
+  const tabletMode = () => document.body.classList.contains('tablet');
+  function tol() { return (tabletMode() ? 11 : 5) / S.zoom; }
 
   function constrain(p0, p, type) {
     if (['rect', 'ellipse', 'cloud', 'highlight', 'text'].includes(type)) {
@@ -619,7 +621,7 @@
     if (S.sel.size !== 1) return null;
     const a = S.annots.find((q) => S.sel.has(q.id));
     if (!a || a.page !== S.pageNum || ['symbol', 'ink', 'note', 'markup', 'cable', 'schedule', 'door'].includes(a.type)) return null;
-    const r = 6 / S.zoom;
+    const r = (tabletMode() ? 16 : 6) / S.zoom;
     if (a.type === 'image') {
       const c = imgCorners(a);
       for (let i = 0; i < 4; i++) if (Math.abs(c[i][0] - x) <= r && Math.abs(c[i][1] - y) <= r) return { a, i, img: c[(i + 2) % 4] };
@@ -635,7 +637,7 @@
     if (editing) commitText();
     const [sx, sy] = evPos(e);
     const p = toPage(sx, sy);
-    over.setPointerCapture(e.pointerId);
+    try { over.setPointerCapture(e.pointerId); } catch (err) { /* pointeur synthétique ou déjà relâché */ }
 
     if (e.button === 1 || (e.button === 0 && (spaceDown || S.tool === 'pan'))) {
       drag = { kind: 'pan', sx, sy, pan: { ...S.pan } };
@@ -696,6 +698,7 @@
     }
     if (tool === 'ink') {
       drawing = newAnnot('ink', [p]);
+      if (e.pointerType === 'pen') drawing.pr = [penPressure(e)];
       drag = { kind: 'ink' };
       return;
     }
@@ -784,8 +787,18 @@
         drawing.pts[2] = [p[0] + 140, p[1] + 36];
         drawOverlay(); break;
       case 'ink': {
-        const last = drawing.pts[drawing.pts.length - 1];
-        if (Math.hypot(last[0] - p[0], last[1] - p[1]) * S.zoom > 1.5) { drawing.pts.push(p); drawOverlay(); }
+        // Événements regroupés (crayon à 120-240 Hz) : trait plus fidèle
+        const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+        const list = evs.length ? evs : [e];
+        for (const ce of list) {
+          const q = ce === e ? p : toPage(...evPos(ce));
+          const last = drawing.pts[drawing.pts.length - 1];
+          if (Math.hypot(last[0] - q[0], last[1] - q[1]) * S.zoom > 1.5) {
+            drawing.pts.push(q);
+            if (drawing.pr) drawing.pr.push(penPressure(ce));
+          }
+        }
+        drawOverlay();
         break;
       }
     }
@@ -909,6 +922,10 @@
     if (cancel || a.pts.length < min) { drawing = null; drawOverlay(); return; }
     commitDrawing(a);
   }
+
+  // Pression du crayon (0…1) ; certains stylets renvoient 0 au contact : valeur moyenne
+  function penPressure(e) { return e.pressure > 0 ? Math.round(e.pressure * 100) / 100 : 0.5; }
+  function cancelDrawing() { drawing = null; drag = null; drawOverlay(); }
 
   function commitDrawing(a) {
     drawing = null;
@@ -1759,6 +1776,7 @@
       cable: 'Cliquer une composante, puis la suivante (chaînage) ; Échap ou clic droit pour terminer. Type : ruban Câblage',
     };
     $('#statusTool').textContent = `${t ? t.label : ''} — ${hints[id] || 'Glisser pour dessiner (Maj = contraindre)'}`;
+    hooks.toolChange.forEach((f) => f(id));
     updateCursor(hover);
     refreshProps();
     drawOverlay();
@@ -3002,7 +3020,7 @@
   }
 
   /* ======================= Interface interne pour les modules ======================= */
-  const hooks = { overlay: [], open: [], page: [], key: [], save: [], load: [], props: [], panels: [], csv: [], tool: {}, propsExtra: [], toolProps: {}, rotate: [], pasteImage: [], propsHead: [], propsBind: [], propsTail: [], hidden: [], noExport: [] };
+  const hooks = { overlay: [], open: [], page: [], key: [], save: [], load: [], props: [], panels: [], csv: [], tool: {}, propsExtra: [], toolProps: {}, rotate: [], pasteImage: [], propsHead: [], propsBind: [], propsTail: [], hidden: [], noExport: [], toolChange: [] };
   // Calques : annotation visible à l'écran / incluse dans le PDF exporté
   const shown = (a) => !hooks.hidden.some((f) => f(a));
   const exportList = () => S.annots.filter((a) => !hooks.noExport.some((f) => f(a)));
@@ -3017,7 +3035,11 @@
       updateZoomLabel(); viewChanged();
     },
     addAnnots(list) { pushUndo(); S.annots.push(...list); changed(); refreshPanels(); },
-    topHit: (x, y) => topHit(x, y), cloneGroup, insertLayer, viewport, rotatePages, rotateAnnots, rerender, loadImageEls: () => loadImageEls(), imgCorners, imgAspect,
+    topHit: (x, y) => topHit(x, y), cloneGroup, insertLayer, viewport, rotatePages, rotateAnnots, rerender, cancelDrawing, tabletMode,
+    defaultsFor: (type) => defaults[type] || (defaults[type] = {}),
+    fit: () => { fitPage(); viewChanged(); },
+    setView(zoom, px, py) { S.zoom = Math.max(0.05, Math.min(64, zoom)); S.pan.x = px; S.pan.y = py; updateZoomLabel(); viewChanged(); },
+    selectAt(p) { const a = topHit(...p); S.sel = a ? new Set([a.id]) : new Set(); refreshProps(); highlightList(); drawOverlay(); return a; }, loadImageEls: () => loadImageEls(), imgCorners, imgAspect,
     // Point du repère de page sans aucune rotation (ni /Rotate du PDF, ni rotation LumiPlan) → repère affiché
     baseToView(p) { const b = S.page.getViewport({ scale: 1, rotation: 0 }); return S.vp.convertToViewportPoint(...b.convertToPdfPoint(p[0], p[1])); }, setStatusHint: (t) => { $('#statusTool').textContent = t; },
     newAnnot,

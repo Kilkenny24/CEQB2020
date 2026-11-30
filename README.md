@@ -238,6 +238,25 @@ Formats : JPG, PNG, WebP, GIF, BMP (plusieurs fichiers à la fois avec le bouton
 - **HEIC (iPhone)** : non lisible hors ligne ; réglez l'iPhone sur « Le plus compatible » ou convertissez en JPG.
 - Pas de recadrage pour l'instant.
 
+## iPad et tablettes (mode tablette)
+
+Bouton **tablette** dans la barre de titre ; activé d'office sur iPad. Dans ce mode :
+
+- **Le crayon (Apple Pencil) dessine** avec l'outil courant ; le trait à main levée suit la **pression**.
+- **Un doigt déplace** le plan, **deux doigts zooment**, **double-tape** = page entière, une tape (outil Sélection) sélectionne.
+- **Paume ignorée** pendant l'écriture et un court instant après ; une paume posée juste avant le crayon est annulée.
+- **Palette flottante** à gros boutons : Sélection, **Crayon**, **Marqueur** (surligneur translucide), **Gomme** (efface les traits
+  à main levée touchés, rien d'autre), Texte, Nuage, Symbole ; 4 couleurs et 3 épaisseurs ; Annuler / Rétablir ; page entière ;
+  panneaux (bibliothèque, propriétés) ; **dessin au doigt** pour une tablette sans crayon (deux doigts restent la navigation).
+- Les traits sont des annotations d'encre normales : exportées dans le PDF, modifiables dans Bluebeam.
+
+**Installer sur l'iPad.** Safari n'exécute pas un fichier HTML ouvert depuis l'app *Fichiers* : LumiPlan doit être servi
+par une adresse **https**. Publiez le dossier `dist/ipad/` (GitHub Pages, Netlify, serveur web de l'entreprise…), ouvrez
+l'adresse dans Safari, puis *Partager › Sur l'écran d'accueil*. L'application fonctionne ensuite **hors ligne**.
+Les PDF ne quittent jamais l'iPad : l'hébergement ne sert qu'à livrer le programme. Sur iPad, les projets et PDF exportés
+s'enregistrent par *Téléchargements* (pas d'enregistrement direct dans un dossier ni de liste « Récents », propres à Chrome/Edge
+sur ordinateur) ; l'enregistrement automatique dans le navigateur fonctionne.
+
 ## Nouvelle révision (ruban *Révision*)
 
 Avec le PDF de la révision précédente ouvert, **Nouvelle révision** → choisissez le nouveau PDF :
@@ -332,7 +351,7 @@ Elles deviennent des annotations LumiPlan ordinaires : on peut les déplacer, mo
 `V` sélection · `H` main · `S` symbole · `L` ligne · `A` flèche · `R` rectangle · `E` ellipse · `C` nuage · `P` polyligne · `G` polygone ·
 `F` main levée · `I` surligneur · `T` texte · `Q` bulle · `O` note · `K` calibrer · `M` longueur · `N` longueur polyligne · `B` aire ·
 `Entrée`/double-clic = terminer · `Échap` = annuler · `Suppr` · `Ctrl+Z/Y/C/V/D/S/O` · `Ctrl+F` rechercher · `1`…`9` symboles favoris ·
-`W` câble · `U` local · `D` porte · `J` plafond · `[` `]` pivoter les symboles · `Ctrl+Maj+←/→` pivoter la page · `Ctrl+V` coller une capture d'écran comme image · flèches = déplacer.
+`W` câble · `U` local · `D` porte · `J` plafond · `[` `]` pivoter les symboles · `Ctrl+Maj+←/→` pivoter la page · `Ctrl+V` coller une capture d'écran comme image · `X` gomme · flèches = déplacer.
 
 ## Structure
 
@@ -355,9 +374,11 @@ js/cables.js        câblage : types, tracé, longueurs, hauteurs de montage
 js/space.js         petits projets : nouveau plan quadrillé, locaux, portes, grilles de plafond
 js/image.js         images insérées (import, conversion, réduction, propriétés)
 js/layers.js        calques : visibilité à l'écran, inclusion dans le PDF exporté
+js/tablet.js        mode tablette : crayon, doigts, paume, palette
 tests/              tests de bout en bout (voir « Tests »)
 atelier.html        Atelier de symboles (css/atelier.css, js/atelier.js)
 dist/               versions autonomes (fichier unique) — régénérer avec : node tools/build-autonome.js
+dist/ipad/          version iPad installable et hors ligne (à publier en https)
 tools/              script de construction des versions autonomes
 vendor/             pdf.js et pdf-lib (licences incluses) ; pdf.worker.src.js = worker pdf.js sous forme
                     de chaîne pour démarrer un Web Worker même en double-cliquant sur index.html
@@ -367,8 +388,8 @@ Le même code de dessin sert à l'écran et à l'export PDF : ce que vous voyez 
 
 ## Tests
 
-17 scénarios de bout en bout pilotent un vrai navigateur (Chromium) : ouverture, annotations natives, symboles, Atelier,
-réseaux, révision, câblage, espaces, rotation, images, calques, échelle PDF, grosse feuille (4 500 annotations), plan Bluebeam.
+19 scénarios de bout en bout pilotent un vrai navigateur (Chromium) : ouverture, annotations natives, symboles, Atelier,
+réseaux, révision, câblage, espaces, rotation, images, calques, échelle PDF, grosse feuille (4 500 annotations), plan Bluebeam, tablette (iPad simulé), version iPad hors ligne.
 
 ```
 npm i -g playwright && npx playwright install chromium   # une fois ; pip install pypdf pour le test des calques
