@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<title>Balisage d'obstacles — edp</title>
+<style>
+@font-face{font-family:"ITC";font-weight:500;src:url(assets/fonts/ITC-avant-garde-gothic-500.woff2) format("woff2")}
+@font-face{font-family:"Uncut Sans";font-weight:400;src:url(assets/fonts/Uncut-Sans-400.woff2) format("woff2")}
+@font-face{font-family:"Uncut Sans";font-weight:500;src:url(assets/fonts/Uncut-Sans-500.woff2) format("woff2")}
+@font-face{font-family:"Uncut Sans";font-weight:600;src:url(assets/fonts/Uncut-Sans-600.woff2) format("woff2")}
+/* Charte edp (edpinc.ca) */
+:root{
+  --noir:#000; --encre:#212121; --ardoise:#607382; --ciel:#CFE5EB; --pierre:#D4D1CC; --gris:#F4F4F2;
+  --signal:#E8382B; /* rouge balisage : réservé aux points lumineux */
+}
+@page{size:Letter;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#777}
+body{font-family:"Uncut Sans",Inter,Arial,sans-serif;color:var(--encre);font-size:9.6pt;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:8.5in;height:11in;background:#fff;margin:0 auto 12px;position:relative;overflow:hidden;page-break-after:always}
+@media print{html,body{background:#fff}.page{margin:0}}
+.ttl{font-family:"ITC",sans-serif;font-weight:500;letter-spacing:-.01em;line-height:1.04}
+.logo{display:block;height:24pt}
+.sep{display:inline-block;width:9pt;height:22pt;background:linear-gradient(to top right,transparent calc(50% - .6px),var(--pierre) calc(50% - .6px),var(--pierre) calc(50% + .6px),transparent calc(50% + .6px))}
+.dot{display:inline-block;width:6pt;height:6pt;border-radius:50%;background:var(--signal);box-shadow:0 0 6pt 2pt rgba(232,56,43,.45);vertical-align:middle}
+.small{font-size:7.4pt;color:var(--ardoise)}
+.foot{position:absolute;left:.6in;right:.6in;bottom:.38in;display:flex;justify-content:space-between;align-items:center;font-size:7pt;color:var(--ardoise)}
+.foot .logo{height:12pt}
+
+/* ---------- 1. Couverture ---------- */
+.cover{background:#000;color:#fff}
+.cover .photo{position:absolute;inset:0;background:url(assets/ph-tour-nuit.jpg) 50% 72%/cover no-repeat}
+.cover .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 62%,rgba(0,0,0,.85) 100%)}
+.tabbar{position:absolute;top:0;left:0;right:0;height:.3in;background:var(--ciel);display:flex;align-items:stretch;padding-left:.5in;font-size:7.6pt;z-index:3}
+.tabbar span{display:flex;align-items:center;padding:0 14pt}
+.tabbar span.on{background:#000;color:#fff}
+.tabbar span:not(.on){color:#000}
+.cover .in{position:absolute;left:.6in;right:.6in;top:.68in;z-index:2}
+.cover h1{font-size:52pt;color:#fff;margin-top:.62in}
+.cover .base{position:absolute;left:.6in;right:.6in;bottom:.55in;z-index:2;display:grid;grid-template-columns:1fr auto;align-items:end;gap:20pt}
+.cover .base p{font-size:12.5pt;line-height:1.4;max-width:3.7in;color:#fff}
+.cover .base .meta{font-size:8pt;color:#cfd6dc;text-align:right;line-height:1.6}
+
+/* ---------- pages intérieures ---------- */
+.inner{padding:.62in .6in .8in}
+.top{display:flex;justify-content:space-between;align-items:center;padding-bottom:12pt;border-bottom:1px solid var(--pierre);margin-bottom:30pt}
+.top .lbl{font-size:7.6pt;color:var(--ardoise);display:flex;align-items:center;gap:6pt}
+h2.ttl{font-size:33pt;color:#000;margin-bottom:12pt}
+.lede{font-size:12pt;line-height:1.45;color:var(--encre);max-width:5.9in;margin-bottom:30pt}
+
+/* page 2 */
+.figs{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:start;gap:14pt;padding:22pt 0;border-top:1px solid #000;border-bottom:1px solid var(--pierre);margin-bottom:24pt}
+.figs .sep{height:54pt;width:20pt;margin-top:2pt}
+.fig .n{font-family:"ITC";font-size:34pt;line-height:1;color:#000}
+.fig .n small{font-size:15pt}
+.fig .l{font-size:8.8pt;color:var(--encre);margin-top:8pt;line-height:1.4}
+.why{display:grid;grid-template-columns:1.12fr 1fr;gap:26pt;align-items:center;margin-top:6pt}
+.why img{width:100%;display:block}
+.why h3{font-family:"ITC";font-weight:500;font-size:15pt;color:#000;margin-bottom:10pt}
+.why ol{list-style:none;counter-reset:w}
+.why li{counter-increment:w;padding:9pt 0 9pt 26pt;border-top:1px solid var(--pierre);position:relative;font-size:9.4pt}
+.why li:last-child{border-bottom:1px solid var(--pierre)}
+.why li::before{content:"0" counter(w);position:absolute;left:0;top:9pt;font-family:"ITC";font-size:9pt;color:var(--ardoise)}
+.why li b{font-weight:600;color:#000}
+
+/* page 3 */
+.grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #000}
+.card{padding:14pt 14pt 16pt 0;border-bottom:1px solid var(--pierre);display:grid;grid-template-columns:1.25in 1fr;gap:14pt;align-items:center}
+.card:nth-child(even){padding-left:14pt;padding-right:0;border-left:1px solid var(--pierre)}
+.card .ph{height:1.25in;display:flex;align-items:center;justify-content:center}
+.card .ph img{max-width:100%;max-height:100%;mix-blend-mode:multiply}
+.card .ph.duo{gap:2pt}.card .ph.duo img{max-width:49%}
+.card .k{font-size:7.4pt;color:var(--ardoise);margin-bottom:3pt}
+.card h3{font-family:"ITC";font-weight:500;font-size:15pt;color:#000;line-height:1.1;margin-bottom:5pt}
+.card p{font-size:8.9pt;line-height:1.45}
+.card.txt{grid-template-columns:1fr;background:var(--ciel);padding:14pt 16pt;border-left:0}
+.where{margin-top:22pt}
+.where h4,.cert h4{font-size:7.6pt;color:var(--ardoise);font-weight:500;margin-bottom:8pt}
+.where .row{display:flex;flex-wrap:wrap;align-items:center;gap:2pt 4pt;font-family:"ITC";font-size:13pt;color:#000}
+.where .row .sep{height:18pt;width:12pt}
+.retro{margin-top:22pt;display:grid;grid-template-columns:auto 1fr;gap:18pt;align-items:center;border-top:1px solid #000;border-bottom:1px solid #000;padding:12pt 0}
+.retro .ttl{font-size:20pt;color:#000}
+.retro p{font-size:9.4pt;margin:0}
+.cert{margin-top:20pt}
+.cert .row{display:flex;flex-wrap:wrap;gap:6pt}
+.cert span{font-size:8.2pt;font-weight:500;border:1px solid #000;padding:3pt 9pt}
+
+/* ---------- 4. Contact ---------- */
+.back{background:#000;color:#fff}
+.back .photo{height:4.9in;background:url(assets/ph-tour-brume.jpg) 50% 40%/cover no-repeat;position:relative}
+.back .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 55%,#000 100%)}
+.back .in{padding:0 .6in}
+.back h2.ttl{color:#fff;font-size:36pt;margin:-.15in 0 18pt;position:relative;z-index:2}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #3a3a3a;margin-bottom:18pt}
+.step{padding:12pt 14pt 0 0}
+.step+.step{padding-left:14pt;border-left:1px solid #3a3a3a}
+.step .n{font-family:"ITC";font-size:20pt;color:var(--ciel);line-height:1}
+.step h3{font-family:"ITC";font-weight:500;font-size:11.5pt;margin:7pt 0 4pt;color:#fff}
+.step p{font-size:8.7pt;color:#c4cbd1;line-height:1.45}
+.need{background:#111;padding:11pt 14pt;margin-bottom:18pt}
+.need h4{font-size:7.6pt;font-weight:500;color:var(--ciel);margin-bottom:6pt}
+.need .cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3pt 14pt;font-size:8.6pt;color:#e6eaee}
+.need .cols span::before{content:"";display:inline-block;width:5pt;height:5pt;border:1px solid var(--ciel);margin-right:6pt;vertical-align:1pt}
+.contact{display:grid;grid-template-columns:1fr 1fr auto;gap:20pt;align-items:end;border-top:1px solid #fff;padding-top:14pt}
+.contact .who{font-family:"ITC";font-size:15pt;line-height:1.15}
+.contact .role{font-size:8.4pt;color:#c4cbd1;margin-bottom:6pt}
+.contact .l{font-size:9.2pt;line-height:1.6}
+.contact .l a{color:#fff;text-decoration:none}
+.contact .logo{height:34pt}
+.back .foot{color:#8a949c}
+</style>
+</head>
+<body>
+
+<!-- ========== 1. COUVERTURE ========== -->
+<section class="page cover">
+  <div class="photo"></div><div class="shade"></div>
+  <div class="tabbar"><span class="on">Éclairage</span><span>Électrique</span></div>
+  <div class="in">
+    <img class="logo" src="assets/logo-edp-blanc.svg" alt="edp" style="height:30pt">
+    <h1 class="ttl">Visible.<br>Conforme.<br>Durable.</h1>
+  </div>
+  <div class="base">
+    <p>Balisage lumineux d'obstacles à DEL pour tours, cheminées, éoliennes et sites industriels, y compris les zones classées.</p>
+    <div class="meta">Gamme Eaton<br>Crouse-Hinds series</div>
+  </div>
+</section>
+
+<!-- ========== 2. POURQUOI ========== -->
+<section class="page inner">
+  <div class="top"><img class="logo" src="assets/logo-edp.svg" alt="edp"><div class="lbl"><span class="dot"></span>Balisage d'obstacles</div></div>
+
+  <h2 class="ttl">Le feu coûte peu.<br>Monter le changer coûte cher.</h2>
+  <p class="lede">Sur une structure en hauteur, chaque intervention signifie grimpeurs, nacelle ou arrêt de production. La vraie question n'est pas le prix du luminaire, c'est le nombre de fois qu'il faudra y retourner.</p>
+
+  <div class="figs">
+    <div class="fig"><div class="n">70 000<small> h+</small></div><div class="l">de durée de vie nominale des DEL, soit plus de 15 ans pour un balisage rouge allumé 12 h par nuit.</div></div>
+    <span class="sep"></span>
+    <div class="fig"><div class="n">1<small> contrôleur</small></div><div class="l">pour tout le système : la balise intègre sa commande et les feux se raccordent en chaîne.</div></div>
+    <span class="sep"></span>
+    <div class="fig"><div class="n">−40<small> °C</small></div><div class="l">jusqu'à +55 °C. Pluie poussée par le vent, brouillard salin, vents de plus de 240 km/h.</div></div>
+  </div>
+
+  <div class="why">
+    <img src="assets/p-gamme.jpg" alt="Gamme de balisage Eaton Crouse-Hinds : balise ECHDB, feux L-810 et contrôleur">
+    <div>
+      <h3>Pourquoi on la spécifie.</h3>
+      <ol>
+        <li><b>Moins de visites en hauteur.</b> DEL longue durée et feux doubles qui alternent pour partager l'usure.</li>
+        <li><b>Moins de pièces à concevoir.</b> Un seul contrôleur, câblage en chaîne, photocellule intégrée en option.</li>
+        <li><b>On sait quand ça brise.</b> Chaque défaut est signalé à distance, par contact sec ou par réseau.</li>
+        <li><b>Zones classées couvertes.</b> Versions homologuées Classe I, Division 2.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="foot"><span>edp · Balisage d'obstacles à DEL</span><span>02</span></div>
+</section>
+
+<!-- ========== 3. LA GAMME ========== -->
+<section class="page inner">
+  <div class="top"><img class="logo" src="assets/logo-edp.svg" alt="edp"><div class="lbl"><span class="dot"></span>La gamme</div></div>
+
+  <h2 class="ttl">Du sommet<br>jusqu'au coffret.</h2>
+  <p class="lede" style="margin-bottom:20pt">Des feux et une commande conçus pour fonctionner ensemble, en version industrielle ou pour zones classées.</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="ph"><img src="assets/p-echdb.jpg" alt="Balise ECHDB"></div>
+      <div><div class="k">Balise de sommet · moyenne intensité</div><h3>ECHDB</h3><p>Rouge la nuit, blanche le jour, ou les deux, avec infrarouge pour la vision nocturne. Contrôleur intégré et photocellule en option.</p></div>
+    </div>
+    <div class="card">
+      <div class="ph"><img src="assets/p-echdb-hz.jpg" alt="Balise ECHDB-HZ"></div>
+      <div><div class="k">Balise pour zone classée</div><h3>ECHDB-HZ</h3><p>Les mêmes fonctions, homologuées Classe I, Division 2 pour les sites pétrochimiques, chimiques et pharmaceutiques.</p></div>
+    </div>
+    <div class="card">
+      <div class="ph"><img src="assets/p-l810.jpg" alt="Feux latéraux L-810"></div>
+      <div><div class="k">Feu latéral · basse intensité</div><h3>L-810</h3><p>Jalonne la structure sur sa hauteur. Simple ou double, en courant alternatif ou continu, fixe ou clignotant.</p></div>
+    </div>
+    <div class="card">
+      <div class="ph"><img src="assets/p-olc.jpg" alt="Contrôleurs OLC"></div>
+      <div><div class="k">Commande et surveillance</div><h3>Contrôleurs OLC</h3><p>Coffret acier, inox ou aluminium pour zone classée. Alarmes, surveillance à distance et synchronisation GPS en option.</p></div>
+    </div>
+  </div>
+
+  <div class="where">
+    <h4>Là où on l'installe</h4>
+    <div class="row">Tours de télécommunication <span class="sep"></span> Éoliennes <span class="sep"></span> Cheminées et torchères</div>
+    <div class="row">Châteaux d'eau <span class="sep"></span> Sites pétrochimiques <span class="sep"></span> Caténaires</div>
+  </div>
+
+  <div class="retro">
+    <div class="ttl">Déjà balisé&nbsp;?</div>
+    <p>Des versions de remplacement du L-810 permettent de passer aux DEL sans repenser le système. Photocontrôles et relais de transfert alterné complètent l'installation.</p>
+  </div>
+
+  <div class="cert">
+    <h4>Homologations</h4>
+    <div class="row"><span>FAA</span><span>OACI</span><span>Transport Canada</span><span>Classe I, Div. 2</span><span>IP66 · NEMA 4X</span><span>Garantie 5 ans</span></div>
+  </div>
+  <div class="foot"><span>edp · Balisage d'obstacles à DEL · Photos produits : Eaton</span><span>03</span></div>
+</section>
+
+<!-- ========== 4. CONTACT ========== -->
+<section class="page back">
+  <div class="photo"></div>
+  <div class="in">
+    <h2 class="ttl">Vous avez une structure.<br>On s'occupe du balisage.</h2>
+
+    <div class="steps">
+      <div class="step"><div class="n">01</div><h3>Vous décrivez le projet.</h3><p>Quelques informations suffisent pour démarrer.</p></div>
+      <div class="step"><div class="n">02</div><h3>On propose la configuration.</h3><p>Feux, niveaux, commande et options, avec la nomenclature complète.</p></div>
+      <div class="step"><div class="n">03</div><h3>Vous recevez un système complet.</h3><p>Avec manuel d'installation, guide de dépannage et plans détaillés.</p></div>
+    </div>
+
+    <div class="need">
+      <h4>Pour démarrer, envoyez-nous :</h4>
+      <div class="cols">
+        <span>Type et hauteur de la structure</span><span>Diamètre ou largeur</span><span>Emplacement et aéroports voisins</span>
+        <span>Classification de zone</span><span>Alimentation (CA ou CC)</span><span>Besoin de surveillance à distance</span>
+      </div>
+    </div>
+
+    <div class="contact">
+      <div>
+        <div class="who">Sébastien Giroux</div>
+        <div class="role">Gestionnaire technique — Ingénierie</div>
+        <div class="l">514 236-9691<br><a>sgiroux@edpinc.ca</a></div>
+      </div>
+      <div class="l">edp<br>320-6666, rue Saint-Urbain<br>Montréal (Québec) H2S 3H1<br>514 332-9966 · edpinc.ca</div>
+      <img class="logo" src="assets/logo-edp-blanc.svg" alt="edp">
+    </div>
+  </div>
+  <div class="foot"><span>Au Canada, le balisage d'obstacles relève de la Norme 621 de Transport Canada. Photos d'ambiance : Unsplash.</span><span>04</span></div>
+</section>
+</body>
+</html>
